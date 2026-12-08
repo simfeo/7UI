@@ -19,6 +19,17 @@
     <string name="edge_panel_move">Ziehen, um das Panel nach oben oder unten zu verschieben</string>
     <string name="drawer_pages_edit">Seiten anordnen</string>
     <string name="drawer_pages_hint">Seite gedrückt halten und an eine neue Position ziehen</string>
+    <string name="sort">Apps sortieren</string>
+    <string name="sort_custom">Benutzerdefinierte Reihenfolge</string>
+    <string name="sort_name">Alphabetische Reihenfolge</string>
+    <string name="sort_color">Nach Farbe</string>
+    <string name="sort_category">Nach Kategorie</string>
+    <string name="sort_installed">Zuletzt installierte zuerst</string>
+    <string name="sort_page_breaks">Jede Gruppe auf einer neuen Seite beginnen</string>
+    <string name="sort_custom_kept">Deine eigene Reihenfolge bleibt gespeichert. Wähle „Benutzerdefinierte Reihenfolge“, um sie wiederherzustellen.</string>
+    <string name="sort_now_custom">Apps-Bildschirm auf benutzerdefinierte Reihenfolge umgestellt</string>
+    <string name="undo">Rückgängig</string>
+    <string name="cancel">Abbrechen</string>
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="backup_failed">Sicherung fehlgeschlagen</string>
     <string name="restored">Wiederhergestellt</string>

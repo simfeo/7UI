@@ -19,6 +19,17 @@
     <string name="edge_panel_move">ドラッグしてパネルを上下に移動</string>
     <string name="drawer_pages_edit">ページを並べ替え</string>
     <string name="drawer_pages_hint">ページを長押しして、新しい位置にドラッグします</string>
+    <string name="sort">アプリの並べ替え</string>
+    <string name="sort_custom">カスタム順</string>
+    <string name="sort_name">アルファベット順</string>
+    <string name="sort_color">色別</string>
+    <string name="sort_category">カテゴリ別</string>
+    <string name="sort_installed">インストールが新しい順</string>
+    <string name="sort_page_breaks">グループごとに新しいページから始める</string>
+    <string name="sort_custom_kept">カスタム順は保存されます。カスタム順を選ぶと元に戻せます。</string>
+    <string name="sort_now_custom">アプリ画面がカスタム順に切り替わりました</string>
+    <string name="undo">元に戻す</string>
+    <string name="cancel">キャンセル</string>
     <string name="backup_saved">バックアップが保存されました</string>
     <string name="backup_failed">バックアップに失敗しました</string>
     <string name="restored">復元済み</string>

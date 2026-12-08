@@ -35,6 +35,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -99,7 +103,61 @@ fun DrawerScreen(state: LauncherState) {
                 if (state.searching) SearchField(state) else SearchPill(state)
             }
         }
+        if (state.sortDialogOpen) SortDialog(state)
     }
+}
+
+private val sortLabels = listOf(
+    SortMode.CUSTOM to R.string.sort_custom,
+    SortMode.NAME to R.string.sort_name,
+    SortMode.COLOR to R.string.sort_color,
+    SortMode.CATEGORY to R.string.sort_category,
+    SortMode.INSTALLED to R.string.sort_installed,
+)
+
+@Composable
+private fun SortDialog(state: LauncherState) {
+    var mode by remember { mutableStateOf(state.sortMode) }
+    var pageBreaks by remember { mutableStateOf(state.settings.drawerSortPageBreaks) }
+    val close = { state.sortDialogOpen = false }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.sort)) },
+        text = {
+            Column {
+                for ((m, label) in sortLabels) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { mode = m },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = mode == m, onClick = { mode = m })
+                        Text(stringResource(label), fontSize = 16.sp)
+                    }
+                }
+                val groups = mode == SortMode.COLOR || mode == SortMode.CATEGORY
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clickable(enabled = groups) { pageBreaks = !pageBreaks },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.sort_page_breaks), fontSize = 15.sp,
+                        modifier = Modifier.weight(1f).alpha(if (groups) 1f else 0.4f),
+                    )
+                    Switch(checked = pageBreaks, onCheckedChange = { pageBreaks = it }, enabled = groups)
+                }
+                if (state.sortMode == SortMode.CUSTOM && mode != SortMode.CUSTOM) {
+                    Text(stringResource(R.string.sort_custom_kept), fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp).alpha(0.7f))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                state.setSort(mode, pageBreaks)
+                close()
+            }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -125,6 +183,10 @@ private fun SearchPill(state: LauncherState) {
                 modifier = Modifier.size(32.dp).clickable { menuOpen = true }.padding(4.dp),
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.sort)) }, onClick = {
+                    menuOpen = false
+                    state.sortDialogOpen = true
+                })
                 DropdownMenuItem(text = { Text(stringResource(R.string.drawer_pages_edit)) }, onClick = {
                     menuOpen = false
                     state.drawerPagesEdit = true

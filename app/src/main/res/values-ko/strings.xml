@@ -19,6 +19,17 @@
     <string name="edge_panel_move">드래그하여 패널을 위아래로 이동</string>
     <string name="drawer_pages_edit">페이지 순서 변경</string>
     <string name="drawer_pages_hint">페이지를 길게 누른 다음 새 위치로 드래그하세요</string>
+    <string name="sort">앱 정렬</string>
+    <string name="sort_custom">사용자 지정 순서</string>
+    <string name="sort_name">가나다순</string>
+    <string name="sort_color">색상별</string>
+    <string name="sort_category">카테고리별</string>
+    <string name="sort_installed">최근 설치한 앱 먼저</string>
+    <string name="sort_page_breaks">그룹마다 새 페이지에서 시작</string>
+    <string name="sort_custom_kept">사용자 지정 순서는 저장됩니다. 사용자 지정 순서를 선택하면 되돌릴 수 있습니다.</string>
+    <string name="sort_now_custom">앱스 화면이 사용자 지정 순서로 바뀌었습니다</string>
+    <string name="undo">실행 취소</string>
+    <string name="cancel">취소</string>
     <string name="backup_saved">백업이 저장되었습니다</string>
     <string name="backup_failed">백업에 실패했습니다</string>
     <string name="restored">복원됨</string>

@@ -19,6 +19,17 @@
     <string name="edge_panel_move">Trascina per spostare il pannello in alto o in basso</string>
     <string name="drawer_pages_edit">Riordina pagine</string>
     <string name="drawer_pages_hint">Tieni premuta una pagina, poi trascinala in una nuova posizione</string>
+    <string name="sort">Ordina app</string>
+    <string name="sort_custom">Ordine personalizzato</string>
+    <string name="sort_name">Ordine alfabetico</string>
+    <string name="sort_color">Per colore</string>
+    <string name="sort_category">Per categoria</string>
+    <string name="sort_installed">Installate di recente per prime</string>
+    <string name="sort_page_breaks">Inizia ogni gruppo su una nuova pagina</string>
+    <string name="sort_custom_kept">Il tuo ordine personalizzato viene salvato. Scegli Ordine personalizzato per ripristinarlo.</string>
+    <string name="sort_now_custom">Schermata app passata all\'ordine personalizzato</string>
+    <string name="undo">Annulla</string>
+    <string name="cancel">Annulla</string>
     <string name="backup_saved">Backup salvato</string>
     <string name="backup_failed">Il backup non è andato a buon fine</string>
     <string name="restored">Ripristinato</string>

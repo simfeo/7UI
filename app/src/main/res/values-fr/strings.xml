@@ -19,6 +19,17 @@
     <string name="edge_panel_move">Faites glisser pour déplacer le panneau vers le haut ou le bas</string>
     <string name="drawer_pages_edit">Réorganiser les pages</string>
     <string name="drawer_pages_hint">Maintenez une page appuyée, puis faites-la glisser vers un nouvel emplacement</string>
+    <string name="sort">Trier les applications</string>
+    <string name="sort_custom">Ordre personnalisé</string>
+    <string name="sort_name">Ordre alphabétique</string>
+    <string name="sort_color">Par couleur</string>
+    <string name="sort_category">Par catégorie</string>
+    <string name="sort_installed">Dernières installées en premier</string>
+    <string name="sort_page_breaks">Commencer chaque groupe sur une nouvelle page</string>
+    <string name="sort_custom_kept">Votre ordre personnalisé est enregistré. Choisissez Ordre personnalisé pour le retrouver.</string>
+    <string name="sort_now_custom">L\'écran des applications est passé en ordre personnalisé</string>
+    <string name="undo">Annuler</string>
+    <string name="cancel">Annuler</string>
     <string name="backup_saved">Sauvegarde enregistrée</string>
     <string name="backup_failed">Échec de la sauvegarde</string>
     <string name="restored">Restauré</string>

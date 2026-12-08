@@ -15,6 +15,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -126,6 +130,39 @@ fun LauncherScreen(state: LauncherState) {
         }
         AnimatedVisibility(visible = state.settingsOpen, enter = fadeIn(), exit = fadeOut()) {
             SettingsScreen(state)
+        }
+        UndoBar(state, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun UndoBar(state: LauncherState, modifier: Modifier) {
+    val offer = state.undo
+    LaunchedEffect(offer) {
+        if (offer != null) {
+            delay(6000)
+            if (state.undo === offer) state.undo = null
+        }
+    }
+    AnimatedVisibility(visible = offer != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        // Kept while fading out, when the offer is already gone.
+        val shown = remember { mutableStateOf(offer) }
+        if (offer != null) shown.value = offer
+        val o = shown.value ?: return@AnimatedVisibility
+        Row(
+            Modifier
+                .navigationBarsPadding()
+                .padding(16.dp)
+                .fillMaxWidth()
+                .background(Color(0xFF2A2A2E), RoundedCornerShape(16.dp))
+                .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(o.message), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                state.undo = null
+                o.action()
+            }) { Text(stringResource(R.string.undo), color = Color(0xFF3E91FF)) }
         }
     }
 }

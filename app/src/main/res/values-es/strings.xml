@@ -19,6 +19,17 @@
     <string name="edge_panel_move">Arrastra para mover el panel arriba o abajo</string>
     <string name="drawer_pages_edit">Reorganizar páginas</string>
     <string name="drawer_pages_hint">Mantén pulsada una página y arrástrala a una nueva posición</string>
+    <string name="sort">Ordenar aplicaciones</string>
+    <string name="sort_custom">Orden personalizado</string>
+    <string name="sort_name">Orden alfabético</string>
+    <string name="sort_color">Por color</string>
+    <string name="sort_category">Por categoría</string>
+    <string name="sort_installed">Instaladas recientemente primero</string>
+    <string name="sort_page_breaks">Empezar cada grupo en una página nueva</string>
+    <string name="sort_custom_kept">Tu orden personalizado se guarda. Elige Orden personalizado para recuperarlo.</string>
+    <string name="sort_now_custom">La pantalla de aplicaciones ha pasado a orden personalizado</string>
+    <string name="undo">Deshacer</string>
+    <string name="cancel">Cancelar</string>
     <string name="backup_saved">Copia de seguridad guardada</string>
     <string name="backup_failed">La copia de seguridad ha fallado</string>
     <string name="restored">Restaurado</string>

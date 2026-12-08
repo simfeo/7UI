@@ -19,6 +19,17 @@
     <string name="edge_panel_move">Перетягніть, щоб перемістити панель вгору або вниз</string>
     <string name="drawer_pages_edit">Упорядкувати сторінки</string>
     <string name="drawer_pages_hint">Утримуйте сторінку, а потім перетягніть її на нове місце</string>
+    <string name="sort">Сортування додатків</string>
+    <string name="sort_custom">Власний порядок</string>
+    <string name="sort_name">За алфавітом</string>
+    <string name="sort_color">За кольором</string>
+    <string name="sort_category">За категорією</string>
+    <string name="sort_installed">Спершу нещодавно встановлені</string>
+    <string name="sort_page_breaks">Починати кожну групу з нової сторінки</string>
+    <string name="sort_custom_kept">Ваш власний порядок збережено. Виберіть «Власний порядок», щоб повернути його.</string>
+    <string name="sort_now_custom">Екран програм переведено у власний порядок</string>
+    <string name="undo">Скасувати</string>
+    <string name="cancel">Скасувати</string>
     <string name="backup_saved">Резервну копію збережено</string>
     <string name="backup_failed">Не вдалося створити резервну копію</string>
     <string name="restored">Відновлено</string>

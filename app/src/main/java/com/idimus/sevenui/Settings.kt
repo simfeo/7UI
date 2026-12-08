@@ -19,6 +19,24 @@ class Settings(context: Context) {
 
     /** Index into [Grid.DRAWER_GRIDS]. */
     var drawerGrid by PrefInt(prefs, "drawer_grid", 2)
+
+    /** Ordinal of [SortMode]. */
+    var drawerSort by PrefInt(prefs, "drawer_sort", 0)
+    var drawerSortPageBreaks by PrefBool(prefs, "drawer_sort_page_breaks", false)
+
+    // The user's own order while a sort is shown, so choosing Custom brings it back.
+    var customDrawerOrder by PrefString(prefs, "custom_drawer_order")
+    var customFolderOrder by PrefString(prefs, "custom_folder_order")
+}
+
+private class PrefString(
+    private val prefs: SharedPreferences,
+    private val name: String,
+) : ReadWriteProperty<Any?, String> {
+    override fun getValue(thisRef: Any?, property: KProperty<*>) = prefs.getString(name, "").orEmpty()
+    override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) {
+        prefs.edit().putString(name, value).apply()
+    }
 }
 
 private class PrefBool(

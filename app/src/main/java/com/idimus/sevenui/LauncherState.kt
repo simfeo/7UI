@@ -25,7 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -117,6 +120,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         }
         callback = repo.registerCallback { packages ->
             icons.keys.removeAll { key -> packages.any { key.startsWith("$it/") } }
+            iconColors.keys.removeAll { key -> packages.any { key.startsWith("$it/") } }
             scope.launch { refreshApps(firstRun = false) }
         }
     }
@@ -149,6 +153,8 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         layout = if (firstRun) LayoutOps.initial(keys, repo.defaultDockKeys(list))
         else dropDeadWidgets(LayoutOps.reconcile(layout, keys))
         persist()
+        // New apps land at the end; a sorted screen puts them in their place.
+        resort()
         scope.launch(Dispatchers.Default) {
             for (e in list) {
                 if (e.key in icons) continue
@@ -166,6 +172,100 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
     private fun commit(m: LayoutModel) {
         layout = LayoutOps.cleanup(m)
         persist()
+    }
+
+    /** For changes that are not the user arranging the Apps screen: a sorted screen stays sorted. */
+    private fun commitKeepingSort(m: LayoutModel) {
+        commit(m)
+        resort()
+    }
+
+    // ---- Apps screen sorting ----
+
+    val sortMode get() = SortMode.entries.getOrElse(settings.drawerSort) { SortMode.CUSTOM }
+    var sortDialogOpen by mutableStateOf(false)
+    var undo by mutableStateOf<UndoOffer?>(null)
+    private val iconColors = ConcurrentHashMap<String, IconColor>()
+    private var sortJob: Job? = null
+
+    private fun colorOf(key: String): IconColor = iconColors.getOrPut(key) {
+        val bmp = icons[key] ?: apps[key]?.let { repo.loadIcon(it, iconPx) }
+        if (bmp == null) IconColor(ColorGroup.WHITE, 1f) else DrawerSort.iconColor(bmp.asAndroidBitmap())
+    }
+
+    private fun drawerFolderIds(m: LayoutModel) = m.drawer.flatten().filter(::isFolderKey).map(::folderId)
+
+    private fun drawerFolderItems(m: LayoutModel) = drawerFolderIds(m).associateWith { m.folders[it]?.items.orEmpty() }
+
+    fun setSort(mode: SortMode, pageBreaks: Boolean) {
+        if (sortMode == SortMode.CUSTOM && mode != SortMode.CUSTOM) {
+            settings.customDrawerOrder = DrawerSort.encodePages(layout.drawer)
+            settings.customFolderOrder = DrawerSort.encodeFolders(drawerFolderItems(layout))
+        }
+        settings.drawerSort = mode.ordinal
+        settings.drawerSortPageBreaks = pageBreaks
+        if (mode == SortMode.CUSTOM) restoreCustomOrder() else resort()
+    }
+
+    /** Puts the saved custom order back, minus uninstalled apps, with new ones at the end. */
+    private fun restoreCustomOrder() {
+        val saved = DrawerSort.decodePages(settings.customDrawerOrder)
+        val savedFolders = DrawerSort.decodeFolders(settings.customFolderOrder)
+        settings.customDrawerOrder = ""
+        settings.customFolderOrder = ""
+        if (saved.isEmpty()) return
+        val alive = layout.drawer.flatten()
+        // Chunked again in case the grid got smaller since the order was saved.
+        var drawer = saved.map { p -> p.filter { it in alive } }.filter { it.isNotEmpty() }.flatMap { it.chunked(Grid.drawerPage) }
+        val known = drawer.flatten().toSet()
+        for (k in alive) if (k !in known) drawer = LayoutOps.drawerAppend(drawer, k)
+        val folders = layout.folders.mapValues { (id, f) ->
+            val order = savedFolders[id] ?: return@mapValues f
+            f.copy(items = order.filter { it in f.items } + f.items.filter { it !in order })
+        }
+        commit(layout.copy(drawer = drawer, folders = folders))
+    }
+
+    private fun resort() {
+        val mode = sortMode
+        if (mode == SortMode.CUSTOM) return
+        val breaks = settings.drawerSortPageBreaks && (mode == SortMode.COLOR || mode == SortMode.CATEGORY)
+        val snapshot = layout
+        val input = DrawerSort.Input(apps, snapshot.folders, ::colorOf)
+        sortJob?.cancel()
+        sortJob = scope.launch {
+            // Off the main thread: icon colors are computed from bitmaps the first time.
+            val (drawer, folders) = withContext(Dispatchers.Default) {
+                val gr = DrawerSort.groups(mode, snapshot.drawer.flatten(), input)
+                val pages = DrawerSort.arrange(gr, breaks, Grid.drawerPage)
+                val ids = drawerFolderIds(snapshot).toSet()
+                val f = snapshot.folders.mapValues { (id, f) ->
+                    if (id in ids) f.copy(items = DrawerSort.sortApps(mode, f.items, input)) else f
+                }
+                pages to f
+            }
+            if (layout === snapshot) commit(layout.copy(drawer = drawer, folders = folders)) else resort()
+        }
+    }
+
+    /**
+     * Moving an icon while sorted makes the result the new custom order, as the reference design
+     * does. Undo goes back to the sorted screen and keeps the previous custom order saved.
+     */
+    private fun keepUserArrangement(before: LayoutModel) {
+        val mode = sortMode
+        val order = settings.customDrawerOrder
+        val folders = settings.customFolderOrder
+        settings.drawerSort = SortMode.CUSTOM.ordinal
+        settings.customDrawerOrder = ""
+        settings.customFolderOrder = ""
+        undo = UndoOffer(R.string.sort_now_custom) {
+            settings.drawerSort = mode.ordinal
+            settings.customDrawerOrder = order
+            settings.customFolderOrder = folders
+            commit(before)
+            resort()
+        }
     }
 
     // ---- Paging ----
@@ -326,13 +426,13 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
     }
 
     fun removeFromFolder(slot: Slot.InFolder) {
-        layout.keyAt(slot)?.let { commit(LayoutOps.takeOutOfFolder(layout, slot.id, it)) }
+        layout.keyAt(slot)?.let { commitKeepingSort(LayoutOps.takeOutOfFolder(layout, slot.id, it)) }
         menu = null
         if (layout.folders[slot.id] == null) openFolder = null
     }
 
     fun ungroup(key: String) {
-        commit(LayoutOps.ungroup(layout, folderId(key)))
+        commitKeepingSort(LayoutOps.ungroup(layout, folderId(key)))
         menu = null
     }
 
@@ -485,12 +585,12 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
 
     fun setFolderColor(id: String, color: Int) {
         val f = layout.folders[id] ?: return
-        commit(layout.copy(folders = layout.folders + (id to f.copy(color = color))))
+        commitKeepingSort(layout.copy(folders = layout.folders + (id to f.copy(color = color))))
     }
 
     fun renameFolder(id: String, name: String) {
         val f = layout.folders[id] ?: return
-        commit(layout.copy(folders = layout.folders + (id to f.copy(name = name))))
+        commitKeepingSort(layout.copy(folders = layout.folders + (id to f.copy(name = name))))
     }
 
     /** 0 = home, 1 = Apps screen. Follows the finger during a swipe, springs to 0 or 1 on release. */
@@ -602,7 +702,9 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         val pages = layout.drawer.toMutableList()
         if (from !in pages.indices || to !in pages.indices) return
         pages.add(to, pages.removeAt(from))
+        val before = layout
         commit(layout.copy(drawer = pages))
+        if (sortMode != SortMode.CUSTOM) keepUserArrangement(before)
     }
 
     fun applyDrawerGridSetting() {
@@ -614,7 +716,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
     fun setDrawerGrid(index: Int) {
         settings.drawerGrid = index
         applyDrawerGridSetting()
-        commit(LayoutOps.rechunkDrawer(layout))
+        commitKeepingSort(LayoutOps.rechunkDrawer(layout))
     }
 
     fun openWebSearch() = repo.openWebSearch()
@@ -792,6 +894,9 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
             }
         }
         commit(next)
+        if (sortMode != SortMode.CUSTOM && (layout.drawer != m.drawer || drawerFolderItems(layout) != drawerFolderItems(m))) {
+            keepUserArrangement(m)
+        }
         // The reference design opens a freshly made folder once its creation animation has played.
         val created = layout.folders.keys - m.folders.keys
         created.firstOrNull()?.let { id ->

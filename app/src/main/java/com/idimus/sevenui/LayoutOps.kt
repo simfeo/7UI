@@ -55,7 +55,7 @@ object LayoutOps {
     fun rechunkDrawer(m: LayoutModel): LayoutModel =
         m.copy(drawer = m.drawer.flatten().chunked(Grid.drawerPage).ifEmpty { listOf(emptyList()) })
 
-    private fun drawerAppend(drawer: List<List<String>>, key: String): List<List<String>> {
+    fun drawerAppend(drawer: List<List<String>>, key: String): List<List<String>> {
         val last = drawer.lastOrNull()
         return if (last == null || last.size >= Grid.drawerPage) drawer + listOf(listOf(key))
         else drawer.dropLast(1) + listOf(last + key)
@@ -158,7 +158,7 @@ object LayoutOps {
             return r.copy(folders = r.folders + (id to f.copy(items = f.items + key)))
         }
         val id = System.nanoTime().toString(36)
-        val withFolder = r.copy(folders = r.folders + (id to Folder("Folder", listOf(occupant, key))))
+        val withFolder = r.copy(folders = r.folders + (id to Folder(DEFAULT_FOLDER_NAME, listOf(occupant, key))))
         val fk = FOLDER_PREFIX + id
         return if (toDrawer) {
             withFolder.copy(drawer = withFolder.drawer.map { page -> page.map { if (it == occupant) fk else it } })

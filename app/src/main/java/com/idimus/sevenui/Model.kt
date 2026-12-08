@@ -59,6 +59,8 @@ data class AppEntry(
     val info: LauncherActivityInfo,
 )
 
+const val DEFAULT_FOLDER_NAME = "Folder"
+
 /** [color] indexes [FOLDER_COLORS]. */
 data class Folder(val name: String, val items: List<String>, val color: Int = 0)
 
