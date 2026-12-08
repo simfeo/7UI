@@ -16,6 +16,7 @@
     <string name="wallpaper">배경화면</string>
     <string name="widgets">위젯</string>
     <string name="edge_panel_empty">자주 사용하는 앱 추가하기</string>
+    <string name="edge_panel_move">드래그하여 패널을 위아래로 이동</string>
     <string name="backup_saved">백업이 저장되었습니다</string>
     <string name="backup_failed">백업에 실패했습니다</string>
     <string name="restored">복원됨</string>

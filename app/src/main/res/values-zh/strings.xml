@@ -16,6 +16,7 @@
     <string name="wallpaper">壁纸</string>
     <string name="widgets">小工具</string>
     <string name="edge_panel_empty">添加您经常使用的应用</string>
+    <string name="edge_panel_move">拖动以上下移动面板</string>
     <string name="backup_saved">备份已保存</string>
     <string name="backup_failed">备份失败</string>
     <string name="restored">已恢复</string>

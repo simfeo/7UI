@@ -16,6 +16,7 @@
     <string name="wallpaper">Fond d\'écran</string>
     <string name="widgets">Widgets</string>
     <string name="edge_panel_empty">Ajoutez les applications que vous utilisez souvent</string>
+    <string name="edge_panel_move">Faites glisser pour déplacer le panneau vers le haut ou le bas</string>
     <string name="backup_saved">Sauvegarde enregistrée</string>
     <string name="backup_failed">Échec de la sauvegarde</string>
     <string name="restored">Restauré</string>

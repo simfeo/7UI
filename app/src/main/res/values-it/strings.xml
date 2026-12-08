@@ -16,6 +16,7 @@
     <string name="wallpaper">Sfondo</string>
     <string name="widgets">Widget</string>
     <string name="edge_panel_empty">Aggiungi le app che usi spesso</string>
+    <string name="edge_panel_move">Trascina per spostare il pannello in alto o in basso</string>
     <string name="backup_saved">Backup salvato</string>
     <string name="backup_failed">Il backup non è andato a buon fine</string>
     <string name="restored">Ripristinato</string>

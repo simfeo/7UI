@@ -16,6 +16,7 @@
     <string name="wallpaper">Papel de parede</string>
     <string name="widgets">Widgets</string>
     <string name="edge_panel_empty">Adiciona as aplicações que utilizas com frequência</string>
+    <string name="edge_panel_move">Arrasta para mover o painel para cima ou para baixo</string>
     <string name="backup_saved">Cópia de segurança guardada</string>
     <string name="backup_failed">A cópia de segurança falhou</string>
     <string name="restored">Restaurado</string>

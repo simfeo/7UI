@@ -16,6 +16,7 @@
     <string name="wallpaper">Шпалери</string>
     <string name="widgets">Віджети</string>
     <string name="edge_panel_empty">Додайте додатки, якими часто користуєтеся</string>
+    <string name="edge_panel_move">Перетягніть, щоб перемістити панель вгору або вниз</string>
     <string name="backup_saved">Резервну копію збережено</string>
     <string name="backup_failed">Не вдалося створити резервну копію</string>
     <string name="restored">Відновлено</string>

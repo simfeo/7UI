@@ -16,6 +16,7 @@
     <string name="wallpaper">壁紙</string>
     <string name="widgets">ウィジェット</string>
     <string name="edge_panel_empty">よく使うアプリを追加する</string>
+    <string name="edge_panel_move">ドラッグしてパネルを上下に移動</string>
     <string name="backup_saved">バックアップが保存されました</string>
     <string name="backup_failed">バックアップに失敗しました</string>
     <string name="restored">復元済み</string>

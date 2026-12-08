@@ -22,6 +22,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,7 +93,15 @@ class EdgePanelService : Service() {
     private lateinit var repo: AppRepository
     private val owner = OverlayOwner()
     private var handle: View? = null
+    private var handleLp: WindowManager.LayoutParams? = null
     private var panel: View? = null
+    private var panelLp: WindowManager.LayoutParams? = null
+    private var handleOriginDy = 0
+    private val handleHeightPx get() = (120 * resources.displayMetrics.density).roundToInt()
+    // A service's own resources can hold stale display metrics after a restart; the window manager's are current.
+    private val screenH get() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) wm.currentWindowMetrics.bounds.height()
+        else resources.displayMetrics.heightPixels
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -133,19 +152,44 @@ class EdgePanelService : Service() {
             true
         }
         val lp = WindowManager.LayoutParams(
-            (20 * d).roundToInt(), (120 * d).roundToInt(), overlayType(),
+            (20 * d).roundToInt(), handleHeightPx, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = edge or Gravity.TOP
-            y = (resources.displayMetrics.heightPixels * 0.3f).roundToInt()
+            y = handleTop(EdgePrefs.handleY(this@EdgePanelService))
         }
         wm.addView(container, lp)
         handle = container
+        handleLp = lp
         updateHandleVisibility()
     }
 
+    // Stored as a fraction of screen height so it survives rotation and other screen sizes.
+    private fun handleTop(fraction: Float) =
+        (fraction * screenH).roundToInt().coerceIn(0, (screenH - handleHeightPx).coerceAtLeast(0))
+
+    private fun moveHandle(fraction: Float) {
+        val lp = handleLp ?: return
+        lp.y = handleTop(fraction)
+        handle?.let { wm.updateViewLayout(it, lp) }
+    }
+
+    // While the handle is being moved the screen shows as it will when closed: no dim, no blur.
+    private fun setBackdrop(on: Boolean) {
+        val lp = panelLp ?: return
+        lp.dimAmount = if (on) 0.3f else 0f
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) lp.blurBehindRadius = if (on) 40 else 0
+        panel?.let { wm.updateViewLayout(it, lp) }
+    }
+
     private fun openPanel() {
+        // The handle window is laid out below the status bar, the full-screen panel from the very top.
+        handle?.let { h ->
+            val loc = IntArray(2)
+            h.getLocationOnScreen(loc)
+            handleOriginDy = loc[1] - (handleLp?.y ?: loc[1])
+        }
         val compose = ComposeView(this).apply { setContent { EdgePanel(::closePanel) } }
         // Back has to close the panel; the window is focusable only for that.
         val root = object : FrameLayout(this) {
@@ -175,6 +219,7 @@ class EdgePanelService : Service() {
         }
         wm.addView(root, lp)
         panel = root
+        panelLp = lp
         handle?.visibility = View.GONE
     }
 
@@ -194,6 +239,7 @@ class EdgePanelService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (isLandscape()) closePanel() else updateHandleVisibility()
+        moveHandle(EdgePrefs.handleY(this))
     }
 
     @Composable
@@ -221,13 +267,47 @@ class EdgePanelService : Service() {
         }
 
         val left = remember { EdgePrefs.onLeft(this) }
+        var fraction by remember { mutableFloatStateOf(EdgePrefs.handleY(this)) }
+        var panelH by remember { mutableIntStateOf(0) }
+        var moving by remember { mutableStateOf(false) }
+        var moveButtonPos by remember { mutableStateOf(IntOffset.Zero) }
+        val margin = (24 * resources.displayMetrics.density).roundToInt()
         Box(
             Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onClose() } },
-            contentAlignment = if (left) Alignment.CenterStart else Alignment.CenterEnd,
+            contentAlignment = if (left) Alignment.TopStart else Alignment.TopEnd,
         ) {
+            if (moving) {
+                // A stand-in for the real handle window, which stays hidden while the panel is open.
+                Box(
+                    Modifier
+                        .offset { IntOffset(0, handleTop(fraction) + handleOriginDy) }
+                        .width(6.dp)
+                        .height(120.dp)
+                        .background(Color(0x99FFFFFF), RoundedCornerShape(4.dp))
+                )
+                // The move button stays visible under the finger; the hidden panel still lays it out.
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .offset { moveButtonPos }
+                        .size(36.dp)
+                        .background(Color(0xE6202023), CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Menu, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            }
             AnimatedVisibility(visible = true, enter = fadeIn() + slideInHorizontally { if (left) -it / 2 else it / 2 }) {
                 Column(
                     Modifier
+                        // Hidden, not removed, so the drag gesture on the move button keeps running.
+                        .alpha(if (moving) 0f else 1f)
+                        // The panel opens centered on the handle, kept inside the screen.
+                        .offset {
+                            val center = handleTop(fraction) + handleOriginDy + handleHeightPx / 2
+                            val maxTop = (screenH - panelH - margin).coerceAtLeast(margin)
+                            IntOffset(0, (center - panelH / 2).coerceIn(margin, maxTop))
+                        }
+                        .onSizeChanged { panelH = it.height }
                         .padding(horizontal = 12.dp)
                         .width(if (adding) 260.dp else 168.dp)
                         .heightIn(max = 560.dp)
@@ -257,7 +337,26 @@ class EdgePanelService : Service() {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (editing) PanelButton(Icons.Filled.Add) { adding = true }
+                        if (editing) {
+                            MoveButton(
+                                onPlaced = { moveButtonPos = it },
+                                onStart = {
+                                    moving = true
+                                    setBackdrop(false)
+                                },
+                                onDrag = { dy ->
+                                    val max = (screenH - handleHeightPx).toFloat() / screenH
+                                    fraction = (fraction + dy / screenH).coerceIn(0f, max)
+                                    moveHandle(fraction)
+                                },
+                                onDone = {
+                                    moving = false
+                                    setBackdrop(true)
+                                    EdgePrefs.setHandleY(this@EdgePanelService, fraction)
+                                },
+                            )
+                            PanelButton(Icons.Filled.Add) { adding = true }
+                        }
                         PanelButton(if (editing) Icons.Filled.Check else Icons.Filled.Edit) { editing = !editing }
                     }
                 }
@@ -309,6 +408,19 @@ class EdgePanelService : Service() {
         ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
     }
 
+    @Composable
+    private fun MoveButton(onPlaced: (IntOffset) -> Unit, onStart: () -> Unit, onDrag: (Float) -> Unit, onDone: () -> Unit) {
+        Box(
+            Modifier.onGloballyPositioned { onPlaced(it.positionInRoot().round()) }.size(36.dp).background(Color.White.copy(alpha = 0.12f), CircleShape).pointerInput(Unit) {
+                detectVerticalDragGestures(onDragStart = { onStart() }, onDragEnd = onDone, onDragCancel = onDone) { change, dy ->
+                    change.consume()
+                    onDrag(dy)
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Filled.Menu, stringResource(R.string.edge_panel_move), tint = Color.White, modifier = Modifier.size(20.dp)) }
+    }
+
     companion object {
         fun sync(context: Context, enabled: Boolean) {
             val intent = Intent(context, EdgePanelService::class.java)
@@ -325,6 +437,15 @@ object EdgePrefs {
     /** Read straight from preferences: the service runs apart from the launcher's [Settings]. */
     fun onLeft(context: Context) =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("edge_panel_left", false)
+
+    // Kept as an Int (per mille of screen height): Backup only carries Boolean, Int and String.
+    fun handleY(context: Context) =
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).getInt("edge_panel_y", 300) / 1000f
+
+    fun setHandleY(context: Context, fraction: Float) {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            .putInt("edge_panel_y", (fraction * 1000).roundToInt()).apply()
+    }
 
     fun load(context: Context): List<String> =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString(KEY, null)
