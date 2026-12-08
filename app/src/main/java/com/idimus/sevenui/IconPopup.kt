@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
@@ -206,7 +207,7 @@ private fun ActionButton(a: PopupAction, modifier: Modifier) {
     ) {
         Icon(a.icon, contentDescription = a.label, tint = tint, modifier = Modifier.size(19.dp))
         Spacer(Modifier.height(3.dp))
-        Text(a.label, color = tint, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
+        Text(a.label, color = tint, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 12.sp)
     }
 }
 
@@ -240,6 +241,9 @@ private fun actionsFor(state: LauncherState, req: MenuRequest, str: (Int) -> Str
         else -> list += PopupAction(str(R.string.add_to_home), Icons.Filled.Home, enabled = !state.isOnHome(key)) {
             if (state.layout.home.size > 1) onPickPage() else state.addToHome(key)
         }
+    }
+    if (req.source is Slot.Search) {
+        list += PopupAction(str(R.string.locate_app), Icons.Filled.LocationOn) { state.locateApp(key) }
     }
     if (state.settings.edgePanel) {
         list += PopupAction(str(R.string.edge_panel), Icons.Filled.Add) { state.addToEdgePanel(key) }

@@ -102,6 +102,31 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
     var homePager: PagerState? = null
     var drawerPager: PagerState? = null
     var lastDrawerPage = 0
+
+    /** App briefly highlighted on the Apps screen after "Locate" from search. */
+    var locateKey by mutableStateOf<String?>(null)
+        private set
+
+    /** Leaves search and shows the page holding [key], directly or inside a folder. */
+    fun locateApp(key: String) {
+        val m = layout
+        val page = m.drawer.indexOfFirst { p ->
+            p.any { it == key || (isFolderKey(it) && m.folders[folderId(it)]?.items?.contains(key) == true) }
+        }
+        menu = null
+        if (page < 0) return
+        searching = false
+        query = ""
+        lastDrawerPage = page
+        locateKey = key
+        uiScope?.launch {
+            // Let the pages replace the search results before scrolling the pager.
+            delay(50)
+            drawerPager?.scrollToPage(page)
+            delay(2000)
+            if (locateKey == key) locateKey = null
+        }
+    }
     var touchSlop = 16f
     var edgePx = 60f
 

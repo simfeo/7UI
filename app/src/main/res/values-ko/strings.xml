@@ -12,6 +12,7 @@
     <string name="edit_name">이름 편집</string>
     <string name="ungroup">그룹 해제</string>
     <string name="edge_panel">사이드 패널</string>
+    <string name="locate_app">위치 찾기</string>
     <string name="add_page">페이지 추가</string>
     <string name="wallpaper">배경화면</string>
     <string name="widgets">위젯</string>

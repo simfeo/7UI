@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.animation.fadeIn
@@ -330,7 +331,12 @@ fun ItemCell(
     val hidden = d != null && d.moved && d.key == key &&
         (d.source == slot || (slot is Slot.Drawer && d.target is Slot.Drawer && !d.merge))
     val mergeTarget = d != null && d.moved && d.merge && d.target == slot
-    val scale by animateFloatAsState(if (mergeTarget) 1.1f else 1f, tween(100), label = "mergeScale")
+    val located = state.locateKey?.let { k -> slot !is Slot.Search && (k == key || folder?.items?.contains(k) == true) } == true
+    val scale by animateFloatAsState(
+        if (mergeTarget) 1.1f else if (located) 1.25f else 1f,
+        if (located) spring(dampingRatio = 0.3f, stiffness = 300f) else tween(100),
+        label = "mergeScale",
+    )
     val draggable = dragEnabled && !state.editMode &&
         !(state.settings.lockLayout && (slot is Slot.Home || slot is Slot.Dock))
     val view = LocalView.current
