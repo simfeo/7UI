@@ -47,6 +47,7 @@ fun SettingsScreen(state: LauncherState) {
     val s = state.settings
     var backupWarning by remember { mutableStateOf(false) }
     var licensesOpen by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     if (licensesOpen) LicensesDialog { licensesOpen = false }
     if (backupWarning) {
         AlertDialog(
@@ -151,6 +152,12 @@ fun SettingsScreen(state: LauncherState) {
         Group {
             Column(Modifier.fillMaxWidth().clickable { licensesOpen = true }.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Text(stringResource(R.string.oss_licenses), color = Color.White, fontSize = 17.sp)
+            }
+            if (Store.canRate) {
+                Divider()
+                Column(Modifier.fillMaxWidth().clickable { Store.openListing(context) }.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    Text(stringResource(R.string.rate_app), color = Color.White, fontSize = 17.sp)
+                }
             }
             Divider()
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {

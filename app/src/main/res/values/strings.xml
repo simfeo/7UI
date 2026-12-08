@@ -59,6 +59,7 @@
     <string name="ok">OK</string>
     <string name="oss_licenses">Open-source licenses</string>
     <string name="close">Close</string>
+    <string name="rate_app">Rate 7UI</string>
     <string name="about">About 7UI</string>
     <string name="version">Version %1$s</string>
 </resources>

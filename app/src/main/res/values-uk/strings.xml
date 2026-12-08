@@ -55,6 +55,7 @@
     <string name="ok">Гаразд</string>
     <string name="oss_licenses">Ліцензії з відкритим кодом</string>
     <string name="close">Закрити</string>
+    <string name="rate_app">Оцінити 7UI</string>
     <string name="about">Про 7UI</string>
     <string name="version">Версія %1$s</string>
 </resources>

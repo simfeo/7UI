@@ -42,6 +42,7 @@ No
 - EXPAND_STATUS_BAR: swipe down on Home opens notifications
 
 ## Release
-- Upload: app/build/outputs/bundle/release/app-release.aab (./gradlew bundleRelease)
+- Upload: app/build/outputs/bundle/playRelease/app-play-release.aab (./gradlew bundlePlayRelease)
+- GitHub APK: app/build/outputs/apk/github/release/app-github-release.apk (./gradlew assembleGithubRelease), no Play libraries
 - Play App Signing: use "Use existing app signing key" with key_idis_clock, so GitHub APKs and Play builds stay compatible
 - Track: Closed testing first (new personal accounts need 12 testers for 14 days before Production)

@@ -171,6 +171,12 @@ class LauncherActivity : ComponentActivity() {
         state.isDefaultHome = isDefaultHome()
         // Also picks up the overlay permission when the user comes back from granting it.
         EdgePanelService.sync(this, state.settings.edgePanel)
+        Store.onResume(this) { state.isIdle }
+    }
+
+    override fun onPause() {
+        Store.onPause()
+        super.onPause()
     }
 
     // Pressing Home while already on the launcher arrives here.

@@ -55,6 +55,7 @@
     <string name="ok">确定</string>
     <string name="oss_licenses">开源许可证</string>
     <string name="close">关闭</string>
+    <string name="rate_app">为 7UI 评分</string>
     <string name="about">关于 7UI</string>
     <string name="version">版本 %1$s</string>
 </resources>

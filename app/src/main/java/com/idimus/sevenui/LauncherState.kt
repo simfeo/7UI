@@ -575,6 +575,10 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
 
     var focusFolderName by mutableStateOf(false)
     var isDefaultHome by mutableStateOf(true)
+
+    /** Plain Home with nothing open or in progress, the only moment a rating prompt may appear. */
+    val isIdle get() = !drawerOpen && !editMode && !settingsOpen && openFolder == null && !searching &&
+        drag == null && menu == null && !sortDialogOpen && !widgetPickerOpen && resizing == null
     var requestDefaultHome: () -> Unit = {}
 
     fun editFolderName(id: String) {

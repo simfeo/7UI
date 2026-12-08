@@ -55,6 +55,7 @@
     <string name="ok">확인</string>
     <string name="oss_licenses">오픈소스 라이선스</string>
     <string name="close">닫기</string>
+    <string name="rate_app">7UI 평가하기</string>
     <string name="about">7UI 소개</string>
     <string name="version">버전 %1$s</string>
 </resources>
