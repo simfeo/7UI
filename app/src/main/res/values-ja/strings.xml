@@ -24,7 +24,7 @@
     <string name="sort_name">アルファベット順</string>
     <string name="sort_color">色別</string>
     <string name="sort_category">カテゴリ別</string>
-    <string name="sort_installed">インストールが新しい順</string>
+    <string name="sort_installed">インストール日順</string>
     <string name="sort_page_breaks">グループごとに新しいページから始める</string>
     <string name="sort_custom_kept">カスタム順は保存されます。カスタム順を選ぶと元に戻せます。</string>
     <string name="sort_now_custom">アプリ画面がカスタム順に切り替わりました</string>

@@ -24,7 +24,7 @@
     <string name="sort_name">按字母顺序</string>
     <string name="sort_color">按颜色</string>
     <string name="sort_category">按类别</string>
-    <string name="sort_installed">最近安装的优先</string>
+    <string name="sort_installed">按安装日期</string>
     <string name="sort_page_breaks">每组从新的一页开始</string>
     <string name="sort_custom_kept">您的自定义顺序会被保存。选择“自定义顺序”即可恢复。</string>
     <string name="sort_now_custom">应用程序屏幕已切换为自定义顺序</string>

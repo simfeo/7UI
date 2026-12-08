@@ -26,7 +26,7 @@
     <string name="sort_name">Alphabetical order</string>
     <string name="sort_color">By color</string>
     <string name="sort_category">By category</string>
-    <string name="sort_installed">Newest installed first</string>
+    <string name="sort_installed">By install date</string>
     <string name="sort_page_breaks">Start each group on a new page</string>
     <string name="sort_custom_kept">Your custom order is saved. Choose Custom order to get it back.</string>
     <string name="sort_now_custom">Apps screen switched to custom order</string>

@@ -24,7 +24,7 @@
     <string name="sort_name">За алфавітом</string>
     <string name="sort_color">За кольором</string>
     <string name="sort_category">За категорією</string>
-    <string name="sort_installed">Спершу нещодавно встановлені</string>
+    <string name="sort_installed">За датою встановлення</string>
     <string name="sort_page_breaks">Починати кожну групу з нової сторінки</string>
     <string name="sort_custom_kept">Ваш власний порядок збережено. Виберіть «Власний порядок», щоб повернути його.</string>
     <string name="sort_now_custom">Екран програм переведено у власний порядок</string>

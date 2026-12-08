@@ -24,7 +24,7 @@
     <string name="sort_name">Orden alfabético</string>
     <string name="sort_color">Por color</string>
     <string name="sort_category">Por categoría</string>
-    <string name="sort_installed">Instaladas recientemente primero</string>
+    <string name="sort_installed">Por fecha de instalación</string>
     <string name="sort_page_breaks">Empezar cada grupo en una página nueva</string>
     <string name="sort_custom_kept">Tu orden personalizado se guarda. Elige Orden personalizado para recuperarlo.</string>
     <string name="sort_now_custom">La pantalla de aplicaciones ha pasado a orden personalizado</string>

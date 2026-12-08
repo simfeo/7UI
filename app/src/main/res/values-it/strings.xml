@@ -24,7 +24,7 @@
     <string name="sort_name">Ordine alfabetico</string>
     <string name="sort_color">Per colore</string>
     <string name="sort_category">Per categoria</string>
-    <string name="sort_installed">Installate di recente per prime</string>
+    <string name="sort_installed">Per data di installazione</string>
     <string name="sort_page_breaks">Inizia ogni gruppo su una nuova pagina</string>
     <string name="sort_custom_kept">Il tuo ordine personalizzato viene salvato. Scegli Ordine personalizzato per ripristinarlo.</string>
     <string name="sort_now_custom">Schermata app passata all\'ordine personalizzato</string>

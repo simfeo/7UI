@@ -134,7 +134,7 @@ object DrawerSort {
             compareBy<String> { input.apps[it]?.let(::categoryRank) ?: categoryOrder.size }
                 .thenComparator { a, b -> collator.compare(label(input, a), label(input, b)) },
         )
-        SortMode.INSTALLED -> keys.sortedByDescending { input.apps[it]?.info?.firstInstallTime ?: 0L }
+        SortMode.INSTALLED -> keys.sortedBy { input.apps[it]?.info?.firstInstallTime ?: 0L }
     }
 
     /**
