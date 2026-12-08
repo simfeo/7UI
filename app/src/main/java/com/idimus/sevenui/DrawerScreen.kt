@@ -45,6 +45,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -72,10 +74,13 @@ fun DrawerScreen(state: LauncherState) {
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.35f))
             .pointerInput(Unit) { detectScreenGestures(state, fromDrawer = true) }
+            .pointerInput(Unit) { detectPinchIn { if (!state.searching && state.drag == null) state.drawerPagesEdit = true } }
             // Swallows taps on empty space so they do not reach home icons underneath.
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        // The page overview takes the screen's place instead of covering it.
+        val contentAlpha by animateFloatAsState(if (state.drawerPagesEdit) 0f else 1f, label = "drawerContent")
+        Column(Modifier.fillMaxSize().alpha(contentAlpha).systemBarsPadding().imePadding()) {
             Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
                 if (draggingFromDrawer) DropZoneBar(stringResource(R.string.add_to_home), active = d?.zone == Zone.ADD_TO_HOME)
             }
@@ -120,6 +125,10 @@ private fun SearchPill(state: LauncherState) {
                 modifier = Modifier.size(32.dp).clickable { menuOpen = true }.padding(4.dp),
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.drawer_pages_edit)) }, onClick = {
+                    menuOpen = false
+                    state.drawerPagesEdit = true
+                })
                 DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, onClick = {
                     menuOpen = false
                     state.settingsOpen = true

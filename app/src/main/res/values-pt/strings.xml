@@ -17,6 +17,8 @@
     <string name="widgets">Widgets</string>
     <string name="edge_panel_empty">Adiciona as aplicações que utilizas com frequência</string>
     <string name="edge_panel_move">Arrasta para mover o painel para cima ou para baixo</string>
+    <string name="drawer_pages_edit">Reorganizar páginas</string>
+    <string name="drawer_pages_hint">Mantém uma página premida e arrasta-a para uma nova posição</string>
     <string name="backup_saved">Cópia de segurança guardada</string>
     <string name="backup_failed">A cópia de segurança falhou</string>
     <string name="restored">Restaurado</string>

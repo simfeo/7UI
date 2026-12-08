@@ -116,6 +116,11 @@ fun LauncherScreen(state: LauncherState) {
         FolderOverlay(state)
         DragOverlay(state)
         IconPopup(state)
+        AnimatedVisibility(
+            visible = state.drawerPagesEdit && state.drawerOpen,
+            enter = fadeIn() + scaleIn(initialScale = 1.12f),
+            exit = fadeOut() + scaleOut(targetScale = 1.12f),
+        ) { DrawerPagesEditor(state) }
         AnimatedVisibility(visible = state.widgetPickerOpen, enter = fadeIn(), exit = fadeOut()) {
             WidgetPicker(state)
         }

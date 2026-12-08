@@ -83,6 +83,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         private set
     var editMode by mutableStateOf(false)
         private set
+    var drawerPagesEdit by mutableStateOf(false)
     var settingsOpen by mutableStateOf(false)
     var openFolder by mutableStateOf<String?>(null)
     var query by mutableStateOf("")
@@ -551,6 +552,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
 
     fun closeDrawer(durationMs: Int? = null) {
         drawerOpen = false
+        drawerPagesEdit = false
         query = ""
         searching = false
         animateDrawer(0f, durationMs)
@@ -596,6 +598,13 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         if (settings.defaultHomePage >= layout.home.size) settings.defaultHomePage = 0
     }
 
+    fun moveDrawerPage(from: Int, to: Int) {
+        val pages = layout.drawer.toMutableList()
+        if (from !in pages.indices || to !in pages.indices) return
+        pages.add(to, pages.removeAt(from))
+        commit(layout.copy(drawer = pages))
+    }
+
     fun applyDrawerGridSetting() {
         val (c, r) = Grid.DRAWER_GRIDS.getOrElse(settings.drawerGrid) { Grid.DRAWER_GRIDS.last() }
         Grid.drawerCols = c
@@ -622,6 +631,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
             openFolder != null -> openFolder = null
             widgetPickerOpen -> widgetPickerOpen = false
             settingsOpen -> settingsOpen = false
+            drawerPagesEdit -> drawerPagesEdit = false
             searching -> {
                 searching = false
                 query = ""
@@ -638,6 +648,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         settingsOpen = false
         widgetPickerOpen = false
         editMode = false
+        drawerPagesEdit = false
         resizing = null
         closeDrawer()
         val target = settings.defaultHomePage.coerceIn(0, layout.home.size - 1)

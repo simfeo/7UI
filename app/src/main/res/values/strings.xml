@@ -19,6 +19,8 @@
     <string name="widgets">Widgets</string>
     <string name="edge_panel_empty">Add apps you use often</string>
     <string name="edge_panel_move">Drag to move the panel up or down</string>
+    <string name="drawer_pages_edit">Rearrange pages</string>
+    <string name="drawer_pages_hint">Touch and hold a page, then drag it to a new position</string>
 
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">Backup failed</string>

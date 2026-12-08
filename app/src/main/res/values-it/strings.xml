@@ -17,6 +17,8 @@
     <string name="widgets">Widget</string>
     <string name="edge_panel_empty">Aggiungi le app che usi spesso</string>
     <string name="edge_panel_move">Trascina per spostare il pannello in alto o in basso</string>
+    <string name="drawer_pages_edit">Riordina pagine</string>
+    <string name="drawer_pages_hint">Tieni premuta una pagina, poi trascinala in una nuova posizione</string>
     <string name="backup_saved">Backup salvato</string>
     <string name="backup_failed">Il backup non è andato a buon fine</string>
     <string name="restored">Ripristinato</string>

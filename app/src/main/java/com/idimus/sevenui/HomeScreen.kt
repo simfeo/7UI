@@ -416,7 +416,7 @@ private fun ResizeFrame(state: LauncherState, slot: Slot.Home, key: String, cw: 
 }
 
 /** Fires once per gesture when two fingers pinch in by ~25%. Observes only, consumes nothing. */
-private suspend fun PointerInputScope.detectPinchIn(onPinch: () -> Unit) = awaitEachGesture {
+internal suspend fun PointerInputScope.detectPinchIn(onPinch: () -> Unit) = awaitEachGesture {
     awaitFirstDown(requireUnconsumed = false)
     var zoom = 1f
     var fired = false
