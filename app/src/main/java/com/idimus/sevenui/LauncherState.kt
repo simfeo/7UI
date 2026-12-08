@@ -101,6 +101,7 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
     var drawerGrid = Rect.Zero
     var homePager: PagerState? = null
     var drawerPager: PagerState? = null
+    var lastDrawerPage = 0
     var touchSlop = 16f
     var edgePx = 60f
 

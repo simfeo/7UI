@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.animateFloatAsState
@@ -71,8 +72,12 @@ private val pillText = Color(0xFF3A3A3C)
 fun DrawerScreen(state: LauncherState) {
     val d = state.drag
     val draggingFromDrawer = d != null && d.moved && (d.source is Slot.Drawer || d.source is Slot.InFolder)
-    val pager = rememberPagerState { state.drawerPageCount() }
+    // This screen leaves composition when closed, so the page survives in the state object instead.
+    val pager = rememberPagerState(
+        initialPage = state.lastDrawerPage.coerceIn(0, (state.drawerPageCount() - 1).coerceAtLeast(0)),
+    ) { state.drawerPageCount() }
     state.drawerPager = pager
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { state.lastDrawerPage = it } }
     Box(
         Modifier
             .fillMaxSize()
