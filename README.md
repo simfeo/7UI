@@ -2,6 +2,8 @@
 
 A home screen launcher for stock Android with a refined, gesture-driven feel.
 
+<a href="https://play.google.com/store/apps/details?id=com.idimus.sevenui"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+
 ## What works
 
 - Home screen: multiple pages, 4x6 grid, 4-slot dock, no Discover feed.
