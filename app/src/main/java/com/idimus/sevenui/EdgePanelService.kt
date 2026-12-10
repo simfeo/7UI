@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +47,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -212,6 +217,8 @@ class EdgePanelService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             dimAmount = 0.3f
+            // Otherwise a camera cutout pushes the window below the status bar and the positions shift.
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
                 blurBehindRadius = 40
@@ -271,11 +278,15 @@ class EdgePanelService : Service() {
         var panelH by remember { mutableIntStateOf(0) }
         var moving by remember { mutableStateOf(false) }
         var moveButtonPos by remember { mutableStateOf(IntOffset.Zero) }
-        val margin = (24 * resources.displayMetrics.density).roundToInt()
-        Box(
+        val margin = (12 * resources.displayMetrics.density).roundToInt()
+        BoxWithConstraints(
             Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onClose() } },
             contentAlignment = if (left) Alignment.TopStart else Alignment.TopEnd,
         ) {
+            // The handle window starts right below the status bar, so its origin is the top limit.
+            val minTop = handleOriginDy + margin
+            val maxBottom = constraints.maxHeight - margin
+            val maxPanelH = with(LocalDensity.current) { (maxBottom - minTop).coerceAtLeast(0).toDp() }
             if (moving) {
                 // A stand-in for the real handle window, which stays hidden while the panel is open.
                 Box(
@@ -301,38 +312,37 @@ class EdgePanelService : Service() {
                     Modifier
                         // Hidden, not removed, so the drag gesture on the move button keeps running.
                         .alpha(if (moving) 0f else 1f)
-                        // The panel opens centered on the handle, kept inside the screen.
+                        // The panel opens centered on the handle, kept between the system bars.
                         .offset {
                             val center = handleTop(fraction) + handleOriginDy + handleHeightPx / 2
-                            val maxTop = (screenH - panelH - margin).coerceAtLeast(margin)
-                            IntOffset(0, (center - panelH / 2).coerceIn(margin, maxTop))
+                            val maxTop = (maxBottom - panelH).coerceAtLeast(minTop)
+                            IntOffset(0, (center - panelH / 2).coerceIn(minTop, maxTop))
                         }
                         .onSizeChanged { panelH = it.height }
                         .padding(horizontal = 12.dp)
                         .width(if (adding) 260.dp else 168.dp)
-                        .heightIn(max = 560.dp)
+                        .heightIn(max = maxPanelH)
                         .background(Color(0xE6202023), RoundedCornerShape(34.dp))
                         .pointerInput(Unit) { detectTapGestures { } }
                         .padding(vertical = 16.dp, horizontal = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (adding) {
-                        AddList(apps.values.filter { it.key !in keys }, icons) { save(keys + it) }
+                        AddList(apps.values.filter { it.key !in keys }, icons, Modifier.weight(1f, fill = false)) { save(keys + it) }
+                        Spacer(Modifier.height(8.dp))
                         PanelButton(Icons.Filled.Check) { adding = false }
                         return@Column
                     }
                     if (keys.none(apps::containsKey) && apps.isNotEmpty()) {
                         Text(stringResource(R.string.edge_panel_empty), color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
                     }
-                    keys.filter(apps::containsKey).chunked(2).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            for (k in row) {
-                                EdgeItem(apps.getValue(k), icons[k], editing, onRemove = { save(keys - k) }) {
-                                    repo.launch(apps.getValue(k), null)
-                                    onClose()
-                                }
+                    // Only the apps scroll; the buttons below keep their place.
+                    LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                        items(keys.filter(apps::containsKey), key = { it }) { k ->
+                            EdgeItem(apps.getValue(k), icons[k], editing, onRemove = { save(keys - k) }) {
+                                repo.launch(apps.getValue(k), null)
+                                onClose()
                             }
-                            if (row.size == 1) Spacer(Modifier.width(72.dp))
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -366,7 +376,7 @@ class EdgePanelService : Service() {
 
     @Composable
     private fun EdgeItem(entry: AppEntry, icon: ImageBitmap?, editing: Boolean, onRemove: () -> Unit, onTap: () -> Unit) {
-        Box(Modifier.width(72.dp).padding(vertical = 6.dp)) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Column(
                 Modifier.fillMaxWidth().clickable(enabled = !editing, onClick = onTap),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -385,8 +395,8 @@ class EdgePanelService : Service() {
     }
 
     @Composable
-    private fun AddList(candidates: Collection<AppEntry>, icons: Map<String, ImageBitmap>, onAdd: (String) -> Unit) {
-        LazyColumn(Modifier.heightIn(max = 460.dp).fillMaxWidth()) {
+    private fun AddList(candidates: Collection<AppEntry>, icons: Map<String, ImageBitmap>, modifier: Modifier, onAdd: (String) -> Unit) {
+        LazyColumn(modifier.fillMaxWidth()) {
             items(candidates.toList(), key = { it.key }) { e ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onAdd(e.key) }.padding(horizontal = 8.dp, vertical = 6.dp),
