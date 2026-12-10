@@ -18,6 +18,7 @@
     <string name="widgets">Widget</string>
     <string name="edge_panel_empty">Aggiungi le app che usi spesso</string>
     <string name="edge_panel_move">Trascina per spostare il pannello in alto o in basso</string>
+    <string name="edge_panel_move_out">Rilascia qui per togliere dalla cartella</string>
     <string name="drawer_pages_edit">Riordina pagine</string>
     <string name="drawer_pages_hint">Tieni premuta una pagina, poi trascinala in una nuova posizione</string>
     <string name="sort">Ordina app</string>

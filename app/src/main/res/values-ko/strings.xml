@@ -18,6 +18,7 @@
     <string name="widgets">위젯</string>
     <string name="edge_panel_empty">자주 사용하는 앱 추가하기</string>
     <string name="edge_panel_move">드래그하여 패널을 위아래로 이동</string>
+    <string name="edge_panel_move_out">여기에 놓아 폴더에서 꺼내기</string>
     <string name="drawer_pages_edit">페이지 순서 변경</string>
     <string name="drawer_pages_hint">페이지를 길게 누른 다음 새 위치로 드래그하세요</string>
     <string name="sort">앱 정렬</string>

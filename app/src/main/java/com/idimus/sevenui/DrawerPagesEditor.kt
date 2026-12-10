@@ -178,7 +178,7 @@ private fun PageThumb(state: LauncherState, keys: List<String>, number: Int, hel
                 Modifier.offset(cw * (idx % Grid.drawerCols), ch * (idx / Grid.drawerCols)).size(cw, ch),
                 contentAlignment = Alignment.Center,
             ) {
-                if (isFolderKey(k)) state.layout.folders[folderId(k)]?.let { FolderIcon(state, it, icon) }
+                if (isFolderKey(k)) state.layout.folders[folderId(k)]?.let { FolderIcon(state.icons, it, icon) }
                 else AppIcon(state.icons[k], icon)
             }
         }

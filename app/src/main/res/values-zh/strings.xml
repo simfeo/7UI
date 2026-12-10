@@ -18,6 +18,7 @@
     <string name="widgets">小工具</string>
     <string name="edge_panel_empty">添加您经常使用的应用</string>
     <string name="edge_panel_move">拖动以上下移动面板</string>
+    <string name="edge_panel_move_out">拖到此处移出文件夹</string>
     <string name="drawer_pages_edit">重新排列页面</string>
     <string name="drawer_pages_hint">按住页面，然后将其拖动到新位置</string>
     <string name="sort">应用排序</string>

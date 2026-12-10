@@ -363,7 +363,7 @@ fun ItemCell(
     val icon = if (constraints.hasBoundedHeight) minOf(ICON_SIZE, maxHeight - labelSpace - 6.dp).coerceAtLeast(36.dp) else ICON_SIZE
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.scale(scale)) {
-            if (folder != null) FolderIcon(state, folder, icon)
+            if (folder != null) FolderIcon(state.icons, folder, icon)
             else AppIcon(state.icons[key], icon)
         }
         if (showLabel) {
@@ -387,7 +387,7 @@ fun AppIcon(bitmap: ImageBitmap?, size: Dp, modifier: Modifier = Modifier) {
 
 /** Folder icon: a tinted rounded square with a 3x3 grid of mini icons. */
 @Composable
-fun FolderIcon(state: LauncherState, folder: Folder, size: Dp) {
+fun FolderIcon(icons: Map<String, ImageBitmap>, folder: Folder, size: Dp) {
     val mini = size * 0.24f
     Box(
         Modifier
@@ -401,7 +401,7 @@ fun FolderIcon(state: LauncherState, folder: Folder, size: Dp) {
                     for (col in 0 until 3) {
                         val k = folder.items.getOrNull(row * 3 + col)
                         Box(Modifier.size(mini)) {
-                            if (k != null) AppIcon(state.icons[k], mini)
+                            if (k != null) AppIcon(icons[k], mini)
                         }
                     }
                 }
@@ -503,7 +503,7 @@ private fun DragOverlay(state: LauncherState) {
                 alpha = 0.95f
             },
     ) {
-        if (folder != null) FolderIcon(state, folder, ICON_SIZE) else AppIcon(state.icons[d.key], ICON_SIZE)
+        if (folder != null) FolderIcon(state.icons, folder, ICON_SIZE) else AppIcon(state.icons[d.key], ICON_SIZE)
     }
 }
 

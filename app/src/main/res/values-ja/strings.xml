@@ -18,6 +18,7 @@
     <string name="widgets">ウィジェット</string>
     <string name="edge_panel_empty">よく使うアプリを追加する</string>
     <string name="edge_panel_move">ドラッグしてパネルを上下に移動</string>
+    <string name="edge_panel_move_out">ここにドロップして取り出す</string>
     <string name="drawer_pages_edit">ページを並べ替え</string>
     <string name="drawer_pages_hint">ページを長押しして、新しい位置にドラッグします</string>
     <string name="sort">アプリの並べ替え</string>

@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
@@ -47,10 +48,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -58,19 +64,29 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -99,6 +115,9 @@ class EdgePanelService : Service() {
     private var panel: View? = null
     private var panelLp: WindowManager.LayoutParams? = null
     private var handleOriginDy = 0
+    // Kept here, not in the panel's UI, because Back leaves these one at a time before closing the panel.
+    private var adding by mutableStateOf(false)
+    private var openFolder by mutableStateOf<String?>(null)
     private val handleHeightPx get() = (120 * resources.displayMetrics.density).roundToInt()
     // A service's own resources can hold stale display metrics after a restart; the window manager's are current.
     private val screenH get() =
@@ -197,7 +216,7 @@ class EdgePanelService : Service() {
         val root = object : FrameLayout(this) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                    closePanel()
+                    if (adding) adding = false else if (openFolder != null) openFolder = null else closePanel()
                     return true
                 }
                 return super.dispatchKeyEvent(event)
@@ -214,6 +233,8 @@ class EdgePanelService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             dimAmount = 0.3f
+            // The panel moves up by itself while a folder is renamed; panning would move it twice.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             // Otherwise a camera cutout pushes the window below the status bar and the positions shift.
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -230,6 +251,8 @@ class EdgePanelService : Service() {
     private fun closePanel() {
         panel?.let(wm::removeView)
         panel = null
+        adding = false
+        openFolder = null
         updateHandleVisibility()
     }
 
@@ -248,11 +271,10 @@ class EdgePanelService : Service() {
 
     @Composable
     private fun EdgePanel(onClose: () -> Unit) {
-        var keys by remember { mutableStateOf(EdgePrefs.load(this)) }
+        var entries by remember { mutableStateOf(EdgePrefs.load(this)) }
         var apps by remember { mutableStateOf<Map<String, AppEntry>>(emptyMap()) }
         val icons = remember { mutableStateMapOf<String, ImageBitmap>() }
         var editing by remember { mutableStateOf(false) }
-        var adding by remember { mutableStateOf(false) }
         val drag = remember { EdgeDrag() }
         val iconPx = (48 * resources.displayMetrics.density).roundToInt()
 
@@ -266,10 +288,15 @@ class EdgePanelService : Service() {
                 }
             }
         }
-        fun save(k: List<String>) {
-            keys = k
-            EdgePrefs.save(this, k)
+        fun save(e: List<EdgeEntry>) {
+            entries = e
+            EdgePrefs.save(this, e)
         }
+        val open = entries.firstOrNull { it.key == openFolder && it.folder != null }
+        // A folder that fell apart is no longer open, or Back would first "close" it.
+        LaunchedEffect(open == null) { if (open == null) openFolder = null }
+        var renaming by remember { mutableStateOf(false) }
+        val rootGrid = rememberLazyGridState()
 
         val left = remember { EdgePrefs.onLeft(this) }
         var fraction by remember { mutableFloatStateOf(EdgePrefs.handleY(this)) }
@@ -314,7 +341,8 @@ class EdgePanelService : Service() {
                         .offset {
                             val center = handleTop(fraction) + handleOriginDy + handleHeightPx / 2
                             val maxTop = (maxBottom - panelH).coerceAtLeast(minTop)
-                            IntOffset(0, (center - panelH / 2).coerceIn(minTop, maxTop))
+                            // At the top the folder name stays clear of the keyboard.
+                            IntOffset(0, if (renaming) minTop else (center - panelH / 2).coerceIn(minTop, maxTop))
                         }
                         .onSizeChanged { panelH = it.height }
                         .padding(horizontal = 12.dp)
@@ -326,23 +354,61 @@ class EdgePanelService : Service() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (adding) {
-                        AddList(apps.values.filter { it.key !in keys }, icons, Modifier.weight(1f, fill = false)) { save(keys + it) }
+                        val used = entries.flatMap { it.apps }.toSet()
+                        AddList(apps.values.filter { it.key !in used }, icons, Modifier.weight(1f, fill = false)) {
+                            save(if (open != null) entries.withItems(open.key, open.apps + it) else entries + EdgeEntry(it))
+                        }
                         Spacer(Modifier.height(8.dp))
                         PanelButton(Icons.Filled.Check) { adding = false }
                         return@Column
                     }
-                    if (keys.none(apps::containsKey) && apps.isNotEmpty()) {
+                    // Uninstalled apps stay stored but hidden, so an app that comes back is in its old place.
+                    val shown = (open?.apps?.map { EdgeEntry(it) } ?: entries).mapNotNull { e ->
+                        if (e.folder == null) e.takeIf { it.key in apps }
+                        else e.copy(folder = e.folder.copy(items = e.apps.filter(apps::containsKey))).takeIf { it.apps.isNotEmpty() }
+                    }.associateBy { it.key }
+                    if (open != null) {
+                        FolderHeader(
+                            open, editing, drag,
+                            onBack = { openFolder = null },
+                            onRenaming = { renaming = it },
+                            onRename = { name ->
+                                save(entries.map { if (it.key == open.key) it.copy(folder = it.folder?.copy(name = name)) else it })
+                            },
+                        )
+                    } else if (shown.isEmpty() && apps.isNotEmpty()) {
                         Text(stringResource(R.string.edge_panel_empty), color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
                     }
-                    // Only the apps scroll; the buttons below keep their place.
-                    EdgePanelGrid(
-                        keys.filter(apps::containsKey), editing, drag,
-                        onMove = { k, target -> save(keys.toMutableList().apply { add(indexOf(target).also { remove(k) }, k) }) },
-                        modifier = Modifier.weight(1f, fill = false),
-                    ) { k ->
-                        EdgeItem(apps.getValue(k), icons[k], editing, onRemove = { save(keys - k) }) {
-                            repo.launch(apps.getValue(k), null)
-                            onClose()
+                    key(open?.key) {
+                        // Only the apps scroll; the buttons below keep their place.
+                        EdgePanelGrid(
+                            shown.keys.toList(), editing, drag,
+                            onMove = { k, target ->
+                                save(if (open != null) entries.withItems(open.key, shiftInFolder(open, k, target)) else entries.moved(k, target))
+                            },
+                            canMerge = { open == null && !isFolderKey(it) },
+                            onMerge = { k, target -> save(entries.merged(k, target)) },
+                            onMoveOut = if (open == null) null else { k -> save(entries.movedOut(open.key, k)) },
+                            modifier = Modifier.weight(1f, fill = false),
+                            grid = if (open == null) rootGrid else rememberLazyGridState(),
+                        ) { k ->
+                            val e = shown[k] ?: return@EdgePanelGrid
+                            EdgeItem(
+                                e, e.folder?.name ?: apps.getValue(k).label, icons,
+                                editing = editing,
+                                tappable = drag.key == null && (e.folder != null || !editing),
+                                mergeTarget = drag.mergeTarget == k,
+                                onRemove = {
+                                    save(if (open != null) entries.withItems(open.key, open.apps - k) else entries.filter { it.key != k })
+                                },
+                            ) {
+                                if (e.folder != null) {
+                                    openFolder = k
+                                } else {
+                                    repo.launch(apps.getValue(k), null)
+                                    onClose()
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -374,15 +440,72 @@ class EdgePanelService : Service() {
         }
     }
 
+    /** Back and the name; while one of the folder's apps is dragged, the place to drop it outside. */
     @Composable
-    private fun EdgeItem(entry: AppEntry, icon: ImageBitmap?, editing: Boolean, onRemove: () -> Unit, onTap: () -> Unit) {
+    private fun FolderHeader(
+        entry: EdgeEntry, editing: Boolean, drag: EdgeDrag,
+        onBack: () -> Unit, onRenaming: (Boolean) -> Unit, onRename: (String) -> Unit,
+    ) {
+        val name = entry.folder?.name.orEmpty()
+        val row = Modifier.fillMaxWidth().height(44.dp)
+        if (drag.key != null) {
+            Box(
+                row.background(Color.White.copy(alpha = if (drag.above) 0.3f else 0.12f), RoundedCornerShape(18.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.edge_panel_move_out), color = Color.White, fontSize = 12.sp, lineHeight = 14.sp,
+                    textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 6.dp))
+            }
+            return
+        }
+        Row(row, verticalAlignment = Alignment.CenterVertically) {
+            PanelButton(Icons.AutoMirrored.Filled.ArrowBack, onBack)
+            Spacer(Modifier.width(8.dp))
+            if (!editing) {
+                Text(name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                return@Row
+            }
+            var text by remember(entry.key) { mutableStateOf(name) }
+            val focus = LocalFocusManager.current
+            DisposableEffect(Unit) { onDispose { onRenaming(false) } }
+            BasicTextField(
+                value = text,
+                onValueChange = {
+                    text = it
+                    onRename(it)
+                },
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                cursorBrush = SolidColor(Color.White),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { onRenaming(it.isFocused) }
+                    .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+            )
+        }
+    }
+
+    @Composable
+    private fun EdgeItem(
+        entry: EdgeEntry, label: String, icons: Map<String, ImageBitmap>,
+        editing: Boolean, tappable: Boolean, mergeTarget: Boolean, onRemove: () -> Unit, onTap: () -> Unit,
+    ) {
         Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Column(
-                Modifier.fillMaxWidth().clickable(enabled = !editing, onClick = onTap),
+                Modifier.fillMaxWidth().clickable(enabled = tappable, onClick = onTap),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AppIcon(icon, 48.dp)
-                Text(entry.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                val scale by animateFloatAsState(if (mergeTarget) 1.15f else 1f, label = "mergeScale")
+                Box(
+                    Modifier.scale(scale)
+                        .background(Color.White.copy(alpha = if (mergeTarget) 0.3f else 0f), RoundedCornerShape(14.dp)),
+                ) {
+                    if (entry.folder != null) FolderIcon(icons, entry.folder, 48.dp) else AppIcon(icons[entry.key], 48.dp)
+                }
+                Text(label,color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp))
             }
             if (editing) {
@@ -457,17 +580,18 @@ object EdgePrefs {
             .putInt("edge_panel_y", (fraction * 1000).roundToInt()).apply()
     }
 
-    fun load(context: Context): List<String> =
+    fun load(context: Context): List<EdgeEntry> =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).getString(KEY, null)
-            ?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
+            ?.split('\n')?.filter { it.isNotEmpty() }?.mapNotNull(EdgeEntry::decode).orEmpty()
 
-    fun save(context: Context, keys: List<String>) {
-        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putString(KEY, keys.joinToString("\n")).apply()
+    fun save(context: Context, entries: List<EdgeEntry>) {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            .putString(KEY, entries.joinToString("\n", transform = EdgeEntry::encode)).apply()
     }
 
     fun add(context: Context, key: String) {
         val current = load(context)
-        if (key !in current) save(context, current + key)
+        if (current.none { key in it.apps }) save(context, current + EdgeEntry(key))
     }
 }
 

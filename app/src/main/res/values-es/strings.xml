@@ -18,6 +18,7 @@
     <string name="widgets">Widgets</string>
     <string name="edge_panel_empty">Añade las aplicaciones que utilizas con frecuencia</string>
     <string name="edge_panel_move">Arrastra para mover el panel arriba o abajo</string>
+    <string name="edge_panel_move_out">Suelta aquí para sacarla</string>
     <string name="drawer_pages_edit">Reorganizar páginas</string>
     <string name="drawer_pages_hint">Mantén pulsada una página y arrástrala a una nueva posición</string>
     <string name="sort">Ordenar aplicaciones</string>

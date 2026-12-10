@@ -1,5 +1,6 @@
 package com.idimus.sevenui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -44,22 +45,38 @@ class EdgeDrag {
     var key by mutableStateOf<String?>(null)
     var finger by mutableStateOf(Offset.Zero)
     var grab = Offset.Zero
+
+    /** The icon a drop would make a folder with, or the folder it would go into. */
+    var mergeTarget by mutableStateOf<String?>(null)
+
+    /** Above the icons, where an open folder shows its "move out" area. */
+    val above get() = key != null && finger.y < 0
 }
 
-/** The side panel's scrolling icons. While [editing], hold an icon and drag it to reorder. */
+/**
+ * The side panel's scrolling icons. While [editing], hold an icon and drag it to reorder, or drop
+ * it on the middle of another one ([onMerge], when [canMerge] allows it). Inside a folder,
+ * [onMoveOut] gets the app dropped above the icons.
+ */
 @Composable
 fun EdgePanelGrid(
     keys: List<String>,
     editing: Boolean,
     drag: EdgeDrag,
     onMove: (key: String, target: String) -> Unit,
+    canMerge: (key: String) -> Boolean,
+    onMerge: (key: String, target: String) -> Unit,
+    onMoveOut: ((key: String) -> Unit)?,
     modifier: Modifier = Modifier,
+    grid: LazyGridState = rememberLazyGridState(),
     cell: @Composable (key: String) -> Unit,
 ) {
-    val grid = rememberLazyGridState()
     val haptics = LocalHapticFeedback.current
     val edge = with(LocalDensity.current) { 40.dp.toPx() }
     val move by rememberUpdatedState(onMove)
+    val merge by rememberUpdatedState(onMerge)
+    val mergeable by rememberUpdatedState(canMerge)
+    val moveOut by rememberUpdatedState(onMoveOut)
 
     LaunchedEffect(drag.key) {
         val key = drag.key ?: return@LaunchedEffect
@@ -68,8 +85,9 @@ fun EdgePanelGrid(
         while (true) {
             val now = withFrameMillis { it }
             val p = drag.finger
-            val over = grid.itemAt(p) ?: grid.lastIfPast(p)
-            val beside = (over?.key as? String)?.takeIf { it != key }
+            val over = grid.itemAt(p)
+            drag.mergeTarget = over?.takeIf { it.key != key && it.isCenter(p) && mergeable(key) }?.key as String?
+            val beside = ((over ?: grid.lastIfPast(p))?.key as? String)?.takeIf { it != key && drag.mergeTarget == null }
             if (beside != hover) {
                 hover = beside
                 since = now
@@ -81,6 +99,7 @@ fun EdgePanelGrid(
             }
             val height = grid.layoutInfo.viewportSize.height
             val push = when {
+                drag.above && moveOut != null -> 0f
                 p.y < edge -> p.y - edge
                 p.y > height - edge -> p.y - (height - edge)
                 else -> 0f
@@ -101,8 +120,20 @@ fun EdgePanelGrid(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
                 },
-                onDragEnd = { drag.key = null },
-                onDragCancel = { drag.key = null },
+                onDragEnd = {
+                    val key = drag.key
+                    val target = drag.mergeTarget
+                    val out = moveOut?.takeIf { drag.above }
+                    drag.key = null
+                    drag.mergeTarget = null
+                    if (key != null) {
+                        if (out != null) out(key) else if (target != null) merge(key, target)
+                    }
+                },
+                onDragCancel = {
+                    drag.key = null
+                    drag.mergeTarget = null
+                },
             ) { change, delta ->
                 change.consume()
                 drag.finger += delta
@@ -123,13 +154,22 @@ fun EdgePanelGrid(
         // The lifted icon is drawn on top so that it follows the finger while its cell moves around.
         drag.key?.let { k ->
             val width = with(LocalDensity.current) { (grid.layoutInfo.viewportSize.width / COLS).toDp() }
-            Box(Modifier.offset { (drag.finger - drag.grab).round() }.width(width).scale(1.1f)) { cell(k) }
+            // Shrinks over a merge target so the highlighted icon below shows.
+            val scale by animateFloatAsState(if (drag.mergeTarget != null) 0.6f else 1.1f, label = "dragScale")
+            Box(Modifier.offset { (drag.finger - drag.grab).round() }.width(width).scale(scale)) { cell(k) }
         }
     }
 }
 
 private fun LazyGridState.itemAt(p: Offset): LazyGridItemInfo? =
     layoutInfo.visibleItemsInfo.firstOrNull { Rect(it.offset.toOffset(), it.size.toSize()).contains(p) }
+
+/** The middle of an icon means "into a folder", the rest "in its place"; narrower than on Home, as the cells are. */
+private fun LazyGridItemInfo.isCenter(p: Offset): Boolean {
+    val fx = (p.x - offset.x) / size.width
+    val fy = (p.y - offset.y) / size.height
+    return fx in 0.28f..0.72f && fy in 0.15f..0.7f
+}
 
 /** Empty space after the last icon counts as the last place. */
 private fun LazyGridState.lastIfPast(p: Offset): LazyGridItemInfo? =

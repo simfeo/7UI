@@ -18,6 +18,7 @@
     <string name="widgets">Віджети</string>
     <string name="edge_panel_empty">Додайте додатки, якими часто користуєтеся</string>
     <string name="edge_panel_move">Перетягніть, щоб перемістити панель вгору або вниз</string>
+    <string name="edge_panel_move_out">Відпустіть тут, щоб винести з папки</string>
     <string name="drawer_pages_edit">Упорядкувати сторінки</string>
     <string name="drawer_pages_hint">Утримуйте сторінку, а потім перетягніть її на нове місце</string>
     <string name="sort">Сортування додатків</string>

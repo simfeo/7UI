@@ -20,6 +20,7 @@
     <string name="widgets">Widgets</string>
     <string name="edge_panel_empty">Add apps you use often</string>
     <string name="edge_panel_move">Drag to move the panel up or down</string>
+    <string name="edge_panel_move_out">Drop here to move out</string>
     <string name="drawer_pages_edit">Rearrange pages</string>
     <string name="drawer_pages_hint">Touch and hold a page, then drag it to a new position</string>
     <string name="sort">Sort apps</string>
