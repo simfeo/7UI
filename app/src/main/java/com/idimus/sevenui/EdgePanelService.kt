@@ -47,9 +47,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -256,6 +253,7 @@ class EdgePanelService : Service() {
         val icons = remember { mutableStateMapOf<String, ImageBitmap>() }
         var editing by remember { mutableStateOf(false) }
         var adding by remember { mutableStateOf(false) }
+        val drag = remember { EdgeDrag() }
         val iconPx = (48 * resources.displayMetrics.density).roundToInt()
 
         LaunchedEffect(Unit) {
@@ -337,12 +335,14 @@ class EdgePanelService : Service() {
                         Text(stringResource(R.string.edge_panel_empty), color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
                     }
                     // Only the apps scroll; the buttons below keep their place.
-                    LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f, fill = false).fillMaxWidth()) {
-                        items(keys.filter(apps::containsKey), key = { it }) { k ->
-                            EdgeItem(apps.getValue(k), icons[k], editing, onRemove = { save(keys - k) }) {
-                                repo.launch(apps.getValue(k), null)
-                                onClose()
-                            }
+                    EdgePanelGrid(
+                        keys.filter(apps::containsKey), editing, drag,
+                        onMove = { k, target -> save(keys.toMutableList().apply { add(indexOf(target).also { remove(k) }, k) }) },
+                        modifier = Modifier.weight(1f, fill = false),
+                    ) { k ->
+                        EdgeItem(apps.getValue(k), icons[k], editing, onRemove = { save(keys - k) }) {
+                            repo.launch(apps.getValue(k), null)
+                            onClose()
                         }
                     }
                     Spacer(Modifier.height(8.dp))
