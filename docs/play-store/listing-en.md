@@ -20,6 +20,9 @@ APPS SCREEN
 • Paged grid instead of an endless list, arranged the way you want
 • Choose a 4x5, 5x5 or 5x6 grid
 • Live search and quick page jumps with the page indicator
+• Sort alphabetically, by color, by category or by install date, and return to your own order any time
+• Rearrange whole pages: pinch in and drag a page to a new spot
+• Locate: long-press a search result to see where the app is
 
 GESTURES THAT FEEL RIGHT
 • The Apps screen follows your finger and settles by the speed of your swipe
@@ -31,6 +34,7 @@ QUICK OPTIONS
 
 SIDE PANEL
 • A slim handle on the screen edge opens your favorite apps from anywhere
+• Put its apps in any order and group them in folders
 • Left or right side, hidden in landscape
 
 BACKUP AND RESTORE
