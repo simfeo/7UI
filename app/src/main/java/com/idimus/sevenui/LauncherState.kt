@@ -177,7 +177,12 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
         sortedApps = list
         val keys = list.map { it.key }
         layout = if (firstRun) LayoutOps.initial(keys, repo.defaultDockKeys(list))
-        else dropDeadWidgets(LayoutOps.reconcile(layout, keys))
+        else {
+            val renames = LayoutOps.renames(LayoutOps.referencedKeys(layout), keys)
+            renameSavedCustomOrder(renames)
+            EdgePrefs.rename(appContext, keys)
+            dropDeadWidgets(LayoutOps.reconcile(LayoutOps.renamed(layout, renames), keys))
+        }
         persist()
         // New apps land at the end; a sorted screen puts them in their place.
         resort()
@@ -188,6 +193,15 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
                 withContext(Dispatchers.Main) { icons[e.key] = bmp }
             }
         }
+    }
+
+    private fun renameSavedCustomOrder(renames: Map<String, String>) {
+        if (renames.isEmpty()) return
+        val pages = DrawerSort.decodePages(settings.customDrawerOrder)
+        if (pages.isNotEmpty()) settings.customDrawerOrder = DrawerSort.encodePages(pages.map { p -> p.map { renames[it] ?: it } })
+        val folders = DrawerSort.decodeFolders(settings.customFolderOrder)
+        if (folders.isNotEmpty()) settings.customFolderOrder =
+            DrawerSort.encodeFolders(folders.mapValues { (_, items) -> items.map { renames[it] ?: it } })
     }
 
     private fun persist() {

@@ -8,6 +8,37 @@ object LayoutOps {
         drawer = sortedKeys.chunked(Grid.drawerPage).ifEmpty { listOf(emptyList()) },
     )
 
+    /**
+     * Apps change their icon (a holiday icon, say) by switching to another launcher activity,
+     * which changes the key. When an app lost exactly one known key and gained exactly one new
+     * one, it is the same app, so the old key maps to the new one. Ambiguous cases map nothing.
+     */
+    fun renames(referenced: Collection<String>, alive: Collection<String>): Map<String, String> {
+        fun app(key: String) = key.substringBefore('/') + "#" + key.substringAfterLast('#')
+        val live = alive.toSet()
+        val known = referenced.filter { '/' in it && !isFolderKey(it) && !isWidgetKey(it) }.toSet()
+        val gained = live.filter { it !in known }.groupBy(::app)
+        return known.filter { it !in live }.groupBy(::app).mapNotNull { (app, lost) ->
+            val new = gained[app]
+            if (lost.size == 1 && new?.size == 1) lost[0] to new[0] else null
+        }.toMap()
+    }
+
+    fun renamed(m: LayoutModel, renames: Map<String, String>): LayoutModel {
+        if (renames.isEmpty()) return m
+        fun r(k: String) = renames[k] ?: k
+        return m.copy(
+            home = m.home.map { page -> page.mapValues { r(it.value) } },
+            dock = m.dock.mapValues { r(it.value) },
+            drawer = m.drawer.map { page -> page.map(::r) },
+            folders = m.folders.mapValues { (_, f) -> f.copy(items = f.items.map(::r)) },
+        )
+    }
+
+    /** Every key the layout places somewhere, folder contents included. */
+    fun referencedKeys(m: LayoutModel): List<String> =
+        m.home.flatMap { it.values } + m.dock.values + m.drawer.flatten() + m.folders.values.flatMap { it.items }
+
     /** Drops uninstalled apps everywhere and appends new ones to the end of the drawer. */
     fun reconcile(m: LayoutModel, sortedKeys: List<String>): LayoutModel {
         val alive = sortedKeys.toSet()

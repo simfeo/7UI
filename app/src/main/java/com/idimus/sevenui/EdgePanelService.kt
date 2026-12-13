@@ -281,6 +281,7 @@ class EdgePanelService : Service() {
         LaunchedEffect(Unit) {
             val list = withContext(Dispatchers.IO) { repo.loadAll() }.sortedBy { it.label.lowercase() }
             apps = list.associateBy { it.key }
+            entries = EdgePrefs.rename(this@EdgePanelService, apps.keys)
             withContext(Dispatchers.Default) {
                 for (e in list) {
                     val bmp = repo.loadIcon(e, iconPx)
@@ -587,6 +588,19 @@ object EdgePrefs {
     fun save(context: Context, entries: List<EdgeEntry>) {
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
             .putString(KEY, entries.joinToString("\n", transform = EdgeEntry::encode)).apply()
+    }
+
+    /** Follows apps that switched their launcher activity; see [LayoutOps.renames]. */
+    fun rename(context: Context, alive: Collection<String>): List<EdgeEntry> {
+        val entries = load(context)
+        val renames = LayoutOps.renames(entries.flatMap { it.apps }, alive)
+        if (renames.isEmpty()) return entries
+        fun r(k: String) = renames[k] ?: k
+        val renamed = entries.map { e ->
+            if (e.folder == null) EdgeEntry(r(e.key)) else e.copy(folder = e.folder.copy(items = e.folder.items.map(::r)))
+        }
+        save(context, renamed)
+        return renamed
     }
 
     fun add(context: Context, key: String) {
