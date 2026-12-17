@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">마지막 홈 화면 페이지에서 계속 스와이프하면 첫 페이지로 돌아갑니다</string>
     <string name="edge_panel_summary">화면 가장자리의 손잡이 부분에서 안쪽으로 스와이프하면 즐겨 찾는 앱을 확인할 수 있습니다</string>
     <string name="edge_panel_left">핸들을 왼쪽에 표시</string>
+    <string name="edge_panel_swipe_only">스와이프로만 열기</string>
+    <string name="edge_panel_swipe_only_summary">핸들을 탭해도 열리지 않습니다</string>
     <string name="home_search_bar">홈 화면의 검색창</string>
     <string name="swipe_down_notifications">알림 패널을 보려면 아래로 스와이프하세요</string>
     <string name="lock_layout">홈 화면 레이아웃 고정</string>

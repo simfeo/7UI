@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">Desliza el dedo más allá de la última página de la pantalla de inicio para volver a la primera.</string>
     <string name="edge_panel_summary">Desliza el dedo desde el borde de la pantalla hacia el centro para acceder a tus aplicaciones favoritas</string>
     <string name="edge_panel_left">Controlador en el lado izquierdo</string>
+    <string name="edge_panel_swipe_only">Abrir solo deslizando</string>
+    <string name="edge_panel_swipe_only_summary">Tocar el controlador no hace nada</string>
     <string name="home_search_bar">Barra de búsqueda en la pantalla de inicio</string>
     <string name="swipe_down_notifications">Desliza el dedo hacia abajo para acceder al panel de notificaciones</string>
     <string name="lock_layout">Bloquear la disposición de la pantalla de inicio</string>

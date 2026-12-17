@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">Faites glisser votre doigt au-delà de la dernière page de l\'écran d\'accueil pour revenir à la première</string>
     <string name="edge_panel_summary">Faites glisser votre doigt depuis la poignée située au bord de l\'écran pour accéder à vos applications préférées</string>
     <string name="edge_panel_left">Poignée à gauche</string>
+    <string name="edge_panel_swipe_only">Ouvrir uniquement en balayant</string>
+    <string name="edge_panel_swipe_only_summary">Toucher la poignée ne fait rien</string>
     <string name="home_search_bar">Barre de recherche sur l\'écran d\'accueil</string>
     <string name="swipe_down_notifications">Faites glisser votre doigt vers le bas pour afficher le panneau de notifications</string>
     <string name="lock_layout">Verrouiller la disposition de l\'écran d\'accueil</string>

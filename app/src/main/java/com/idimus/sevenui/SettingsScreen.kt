@@ -126,6 +126,10 @@ fun SettingsScreen(state: LauncherState) {
             if (s.edgePanel) {
                 Divider()
                 SwitchRow(stringResource(R.string.edge_panel_left), null, s.edgePanelLeft) { state.setEdgePanelLeft(it) }
+                Divider()
+                SwitchRow(stringResource(R.string.edge_panel_swipe_only), stringResource(R.string.edge_panel_swipe_only_summary), s.edgePanelSwipeOnly) {
+                    s.edgePanelSwipeOnly = it
+                }
             }
             Divider()
             SwitchRow(stringResource(R.string.home_search_bar), null, s.homeSearchBar) { s.homeSearchBar = it }

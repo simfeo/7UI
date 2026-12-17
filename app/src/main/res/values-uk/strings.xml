@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">Гортайте далі за останню сторінку головного екрана, щоб повернутися до першої</string>
     <string name="edge_panel_summary">Проведіть від ручки на краю екрана, щоб відкрити улюблені додатки</string>
     <string name="edge_panel_left">Ручка з лівого боку</string>
+    <string name="edge_panel_swipe_only">Відкривати лише свайпом</string>
+    <string name="edge_panel_swipe_only_summary">Дотик до ручки нічого не робить</string>
     <string name="home_search_bar">Смуга пошуку на головному екрані</string>
     <string name="swipe_down_notifications">Проведіть пальцем вниз, щоб відкрити панель сповіщень</string>
     <string name="lock_layout">Зафіксувати макет головного екрана</string>

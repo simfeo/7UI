@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">Desliza para além da última página do ecrã inicial para voltar à primeira</string>
     <string name="edge_panel_summary">Desliza a partir da barra na borda do ecrã para aceder às tuas aplicações favoritas</string>
     <string name="edge_panel_left">Barra do lado esquerdo</string>
+    <string name="edge_panel_swipe_only">Abrir apenas ao deslizar</string>
+    <string name="edge_panel_swipe_only_summary">Tocar na barra não faz nada</string>
     <string name="home_search_bar">Barra de pesquisa no ecrã inicial</string>
     <string name="swipe_down_notifications">Desliza para baixo para abrir o painel de notificações</string>
     <string name="lock_layout">Bloquear o layout do ecrã inicial</string>

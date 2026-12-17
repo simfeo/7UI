@@ -13,13 +13,13 @@ import android.provider.Settings as AndroidSettings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -118,6 +119,10 @@ class EdgePanelService : Service() {
     // Kept here, not in the panel's UI, because Back leaves these one at a time before closing the panel.
     private var adding by mutableStateOf(false)
     private var openFolder by mutableStateOf<String?>(null)
+    // While pulling, the panel is out by the finger's share [pull]; after that it animates open or closed.
+    private var pulling by mutableStateOf(false)
+    private var pull by mutableFloatStateOf(0f)
+    private var closing by mutableStateOf(false)
     private val handleHeightPx get() = (120 * resources.displayMetrics.density).roundToInt()
     // A service's own resources can hold stale display metrics after a restart; the window manager's are current.
     private val screenH get() =
@@ -163,12 +168,42 @@ class EdgePanelService : Service() {
             }
         }
         var downX = 0f
+        var swiped = false
+        var velocity: VelocityTracker? = null
+        val slop = 8 * d
         container.setOnTouchListener { _, e ->
+            // Away from the edge is positive, whichever side the handle is on.
+            val away = if (left) 1 else -1
+            val travel = (e.rawX - downX) * away
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> downX = e.rawX
-                // Swiping away from the edge opens the panel, whichever side it is on.
-                MotionEvent.ACTION_MOVE -> if ((if (left) e.rawX - downX else downX - e.rawX) > 16 * d && panel == null) openPanel()
-                MotionEvent.ACTION_UP -> if (panel == null && kotlin.math.abs(downX - e.rawX) < 8 * d) openPanel()
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX
+                    swiped = false
+                    velocity?.recycle()
+                    velocity = VelocityTracker.obtain().apply { addMovement(e) }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    velocity?.addMovement(e)
+                    if (!swiped && panel == null && travel > slop) {
+                        swiped = true
+                        openPanel(pulled = true)
+                    }
+                    if (pulling) pull = ((travel - slop) / (PANEL_WIDTH * d)).coerceIn(0f, 1f)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    velocity?.addMovement(e)
+                    velocity?.computeCurrentVelocity(1000)
+                    val speed = (velocity?.xVelocity ?: 0f) * away / d
+                    velocity?.recycle()
+                    velocity = null
+                    val tapped = e.actionMasked == MotionEvent.ACTION_UP && !swiped && kotlin.math.abs(travel) < slop
+                    if (pulling) {
+                        // A flick decides by its direction, a slow release by how far the panel is out.
+                        releasePanel(open = if (kotlin.math.abs(speed) > 400) speed > 0 else pull > 0.4f)
+                    } else if (tapped && panel == null && !EdgePrefs.swipeOnly(this)) {
+                        openPanel(pulled = false)
+                    }
+                }
             }
             true
         }
@@ -196,15 +231,24 @@ class EdgePanelService : Service() {
         handle?.let { wm.updateViewLayout(it, lp) }
     }
 
-    // While the handle is being moved the screen shows as it will when closed: no dim, no blur.
-    private fun setBackdrop(on: Boolean) {
+    /** Dim and blur behind the panel, from 0 (as when closed) to 1. */
+    private fun setBackdrop(level: Float) {
         val lp = panelLp ?: return
-        lp.dimAmount = if (on) 0.3f else 0f
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) lp.blurBehindRadius = if (on) 40 else 0
+        lp.dimAmount = 0.3f * level
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) lp.blurBehindRadius = (40 * level).roundToInt()
         panel?.let { wm.updateViewLayout(it, lp) }
     }
 
-    private fun openPanel() {
+    private fun releasePanel(open: Boolean) {
+        closing = !open
+        pulling = false
+        updateHandleVisibility()
+    }
+
+    private fun openPanel(pulled: Boolean) {
+        pulling = pulled
+        pull = 0f
+        closing = false
         // The handle window is laid out below the status bar, the full-screen panel from the very top.
         handle?.let { h ->
             val loc = IntArray(2)
@@ -232,25 +276,26 @@ class EdgePanelService : Service() {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_DIM_BEHIND,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            dimAmount = 0.3f
+            dimAmount = 0f
             // The panel moves up by itself while a folder is renamed; panning would move it twice.
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             // Otherwise a camera cutout pushes the window below the status bar and the positions shift.
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                blurBehindRadius = 40
+                blurBehindRadius = 0
             }
         }
         wm.addView(root, lp)
         panel = root
         panelLp = lp
-        handle?.visibility = View.GONE
+        updateHandleVisibility()
     }
 
     private fun closePanel() {
         panel?.let(wm::removeView)
         panel = null
+        pulling = false
         adding = false
         openFolder = null
         updateHandleVisibility()
@@ -260,7 +305,9 @@ class EdgePanelService : Service() {
     private fun isLandscape() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private fun updateHandleVisibility() {
-        handle?.visibility = if (panel == null && !isLandscape()) View.VISIBLE else View.GONE
+        // During a pull the handle is only made invisible: hiding its window would cancel the finger's gesture.
+        handle?.alpha = if (panel == null) 1f else 0f
+        handle?.visibility = if ((panel == null || pulling) && !isLandscape()) View.VISIBLE else View.GONE
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -305,6 +352,17 @@ class EdgePanelService : Service() {
         var moving by remember { mutableStateOf(false) }
         var moveButtonPos by remember { mutableStateOf(IntOffset.Zero) }
         val margin = (12 * resources.displayMetrics.density).roundToInt()
+        val out = remember { Animatable(0f) }
+        LaunchedEffect(pulling, closing) {
+            if (pulling) {
+                snapshotFlow { pull }.collect { out.snapTo(it) }
+            } else {
+                out.animateTo(if (closing) 0f else 1f, tween(200))
+                if (closing) onClose()
+            }
+        }
+        // In steps, as every change of the backdrop is a window update.
+        LaunchedEffect(Unit) { snapshotFlow { (out.value * 10).roundToInt() / 10f }.collect { setBackdrop(it) } }
         BoxWithConstraints(
             Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onClose() } },
             contentAlignment = if (left) Alignment.TopStart else Alignment.TopEnd,
@@ -333,7 +391,7 @@ class EdgePanelService : Service() {
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Menu, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
             }
-            AnimatedVisibility(visible = true, enter = fadeIn() + slideInHorizontally { if (left) -it / 2 else it / 2 }) {
+            Box(Modifier.offset { IntOffset(((1 - out.value) * PANEL_WIDTH.dp.toPx()).roundToInt() * if (left) -1 else 1, 0) }) {
                 Column(
                     Modifier
                         // Hidden, not removed, so the drag gesture on the move button keeps running.
@@ -347,7 +405,7 @@ class EdgePanelService : Service() {
                         }
                         .onSizeChanged { panelH = it.height }
                         .padding(horizontal = 12.dp)
-                        .width(if (adding) 260.dp else 168.dp)
+                        .width(if (adding) 260.dp else (PANEL_WIDTH - 24).dp)
                         .heightIn(max = maxPanelH)
                         .background(Color(0xE6202023), RoundedCornerShape(34.dp))
                         .pointerInput(Unit) { detectTapGestures { } }
@@ -419,7 +477,8 @@ class EdgePanelService : Service() {
                                 onPlaced = { moveButtonPos = it },
                                 onStart = {
                                     moving = true
-                                    setBackdrop(false)
+                                    // The screen shows as it will when the panel is closed.
+                                    setBackdrop(0f)
                                 },
                                 onDrag = { dy ->
                                     val max = (screenH - handleHeightPx).toFloat() / screenH
@@ -428,7 +487,7 @@ class EdgePanelService : Service() {
                                 },
                                 onDone = {
                                     moving = false
-                                    setBackdrop(true)
+                                    setBackdrop(1f)
                                     EdgePrefs.setHandleY(this@EdgePanelService, fraction)
                                 },
                             )
@@ -556,6 +615,9 @@ class EdgePanelService : Service() {
     }
 
     companion object {
+        /** In dp, with the 12 dp margin on each side. */
+        private const val PANEL_WIDTH = 192
+
         fun sync(context: Context, enabled: Boolean) {
             val intent = Intent(context, EdgePanelService::class.java)
             if (enabled && AndroidSettings.canDrawOverlays(context)) context.startService(intent)
@@ -571,6 +633,9 @@ object EdgePrefs {
     /** Read straight from preferences: the service runs apart from the launcher's [Settings]. */
     fun onLeft(context: Context) =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("edge_panel_left", false)
+
+    fun swipeOnly(context: Context) =
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("edge_panel_swipe_only", false)
 
     // Kept as an Int (per mille of screen height): Backup only carries Boolean, Int and String.
     fun handleY(context: Context) =

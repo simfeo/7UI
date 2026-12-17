@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">Scorri oltre l\'ultima pagina della schermata Home per tornare alla prima</string>
     <string name="edge_panel_summary">Scorri dal bordo dello schermo, partendo dalla maniglia, per accedere alle tue app preferite</string>
     <string name="edge_panel_left">Maniglia sul lato sinistro</string>
+    <string name="edge_panel_swipe_only">Apri solo scorrendo</string>
+    <string name="edge_panel_swipe_only_summary">Toccare la maniglia non ha effetto</string>
     <string name="home_search_bar">Barra di ricerca nella schermata Home</string>
     <string name="swipe_down_notifications">Scorri verso il basso per visualizzare il pannello delle notifiche</string>
     <string name="lock_layout">Blocca il layout della schermata Home</string>

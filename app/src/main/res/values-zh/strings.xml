@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">滑过最后一个主屏幕页面即可回到第一页</string>
     <string name="edge_panel_summary">从屏幕边缘的拉手处向内滑动，即可打开您最喜爱的应用</string>
     <string name="edge_panel_left">把手位于左侧</string>
+    <string name="edge_panel_swipe_only">仅通过滑动打开</string>
+    <string name="edge_panel_swipe_only_summary">点按把手不会打开面板</string>
     <string name="home_search_bar">主屏幕上的搜索栏</string>
     <string name="swipe_down_notifications">向下滑动以打开通知面板</string>
     <string name="lock_layout">锁定主屏幕布局</string>

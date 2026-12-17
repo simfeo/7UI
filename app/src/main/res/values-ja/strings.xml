@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">最後のホーム画面ページからさらにスワイプすると最初のページに戻ります</string>
     <string name="edge_panel_summary">画面の端にあるハンドルからスワイプして、お気に入りのアプリを表示しましょう</string>
     <string name="edge_panel_left">ハンドルを左側に表示</string>
+    <string name="edge_panel_swipe_only">スワイプでのみ開く</string>
+    <string name="edge_panel_swipe_only_summary">ハンドルをタップしても開きません</string>
     <string name="home_search_bar">ホーム画面の検索バー</string>
     <string name="swipe_down_notifications">下にスワイプして通知パネルを表示する</string>
     <string name="lock_layout">ホーム画面のレイアウトを固定する</string>

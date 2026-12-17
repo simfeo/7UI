@@ -15,6 +15,7 @@ class Settings(context: Context) {
     var lockLayout by PrefBool(prefs, "lock_layout", false)
     var edgePanel by PrefBool(prefs, "edge_panel", false)
     var edgePanelLeft by PrefBool(prefs, "edge_panel_left", false)
+    var edgePanelSwipeOnly by PrefBool(prefs, "edge_panel_swipe_only", false)
     var defaultHomePage by PrefInt(prefs, "default_home_page", 0)
 
     /** Index into [Grid.DRAWER_GRIDS]. */

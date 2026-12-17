@@ -44,6 +44,8 @@
     <string name="loop_pages_summary">Wische über die letzte Seite des Startbildschirms hinaus, um zur ersten zurückzukehren.</string>
     <string name="edge_panel_summary">Wische vom Griff am Bildschirmrand nach innen, um deine Lieblings-Apps aufzurufen</string>
     <string name="edge_panel_left">Griff auf der linken Seite</string>
+    <string name="edge_panel_swipe_only">Nur durch Wischen öffnen</string>
+    <string name="edge_panel_swipe_only_summary">Tippen auf den Griff bewirkt nichts</string>
     <string name="home_search_bar">Suchleiste auf dem Startbildschirm</string>
     <string name="swipe_down_notifications">Nach unten wischen, um das Benachrichtigungsfeld anzuzeigen</string>
     <string name="lock_layout">Startbildschirm-Layout sperren</string>
