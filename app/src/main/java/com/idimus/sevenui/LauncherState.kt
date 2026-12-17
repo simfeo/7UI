@@ -610,6 +610,8 @@ class LauncherState(context: Context, private val scope: CoroutineScope) {
 
     fun addToEdgePanel(key: String) {
         EdgePrefs.add(appContext, key)
+        // The running service then loads the new app's icon.
+        EdgePanelService.sync(appContext, settings.edgePanel)
         menu = null
     }
 

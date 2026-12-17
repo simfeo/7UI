@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
@@ -100,6 +101,10 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -123,6 +128,14 @@ class EdgePanelService : Service() {
     private var pulling by mutableStateOf(false)
     private var pull by mutableFloatStateOf(0f)
     private var closing by mutableStateOf(false)
+    private var editing by mutableStateOf(false)
+    // Kept between openings so the panel slides out already filled.
+    private var apps by mutableStateOf<Map<String, AppEntry>>(emptyMap())
+    private var loaded by mutableStateOf(false)
+    private val icons = mutableStateMapOf<String, ImageBitmap>()
+    private val scope = MainScope()
+    private var refresh: Job? = null
+    private var callback: LauncherApps.Callback? = null
     private val handleHeightPx get() = (120 * resources.displayMetrics.density).roundToInt()
     // A service's own resources can hold stale display metrics after a restart; the window manager's are current.
     private val screenH get() =
@@ -136,10 +149,52 @@ class EdgePanelService : Service() {
         wm = getSystemService(WindowManager::class.java)
         repo = AppRepository(this)
         owner.start()
+        callback = repo.registerCallback { packages ->
+            fun changed(key: String) = packages.any { key.startsWith("$it/") }
+            icons.keys.removeAll(::changed)
+            if (editing || panelKeys().any(::changed)) refreshApps()
+        }
         if (AndroidSettings.canDrawOverlays(this)) showHandle() else stopSelf()
     }
 
+    // Runs when the service starts, on every return to the launcher, and after it adds an app to the panel.
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!loaded || panelKeys().any { it !in apps || it !in icons }) refreshApps()
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    /** All apps while editing, to pick new ones from; otherwise only those in the panel. */
+    private fun refreshApps() {
+        refresh?.cancel()
+        refresh = scope.launch {
+            val packages = if (editing) null else panelKeys().map { it.substringBefore('/') }.toSet()
+            val list = withContext(Dispatchers.IO) { repo.loadAll(packages) }.sortedBy { it.label.lowercase() }
+            apps = list.associateBy { it.key }
+            EdgePrefs.rename(this@EdgePanelService, apps.keys)
+            loaded = true
+            loadIcons(panelKeys())
+            if (editing) loadIcons(apps.keys)
+        }
+    }
+
+    private fun setEditMode(on: Boolean) {
+        if (editing == on) return
+        editing = on
+        if (!on) icons.keys.retainAll(panelKeys())
+        refreshApps()
+    }
+
+    private fun panelKeys() = EdgePrefs.load(this).flatMap { it.apps }.toSet()
+
+    private suspend fun loadIcons(keys: Collection<String>) {
+        val missing = keys.filter { it !in icons }.mapNotNull { apps[it] }
+        val iconPx = (48 * resources.displayMetrics.density).roundToInt()
+        for (e in missing) icons[e.key] = withContext(Dispatchers.Default) { repo.loadIcon(e, iconPx) }
+    }
+
     override fun onDestroy() {
+        scope.cancel()
+        callback?.let(repo::unregisterCallback)
         handle?.let(wm::removeView)
         panel?.let(wm::removeView)
         owner.stop()
@@ -298,6 +353,7 @@ class EdgePanelService : Service() {
         pulling = false
         adding = false
         openFolder = null
+        setEditMode(false)
         updateHandleVisibility()
     }
 
@@ -314,28 +370,17 @@ class EdgePanelService : Service() {
         super.onConfigurationChanged(newConfig)
         if (isLandscape()) closePanel() else updateHandleVisibility()
         moveHandle(EdgePrefs.handleY(this))
+        // App names change with the system language.
+        refreshApps()
     }
 
     @Composable
     private fun EdgePanel(onClose: () -> Unit) {
         var entries by remember { mutableStateOf(EdgePrefs.load(this)) }
-        var apps by remember { mutableStateOf<Map<String, AppEntry>>(emptyMap()) }
-        val icons = remember { mutableStateMapOf<String, ImageBitmap>() }
-        var editing by remember { mutableStateOf(false) }
         val drag = remember { EdgeDrag() }
-        val iconPx = (48 * resources.displayMetrics.density).roundToInt()
 
-        LaunchedEffect(Unit) {
-            val list = withContext(Dispatchers.IO) { repo.loadAll() }.sortedBy { it.label.lowercase() }
-            apps = list.associateBy { it.key }
-            entries = EdgePrefs.rename(this@EdgePanelService, apps.keys)
-            withContext(Dispatchers.Default) {
-                for (e in list) {
-                    val bmp = repo.loadIcon(e, iconPx)
-                    withContext(Dispatchers.Main) { icons[e.key] = bmp }
-                }
-            }
-        }
+        // Loading the apps may have renamed some entries.
+        LaunchedEffect(apps) { entries = EdgePrefs.load(this@EdgePanelService) }
         fun save(e: List<EdgeEntry>) {
             entries = e
             EdgePrefs.save(this, e)
@@ -435,7 +480,7 @@ class EdgePanelService : Service() {
                                 save(entries.map { if (it.key == open.key) it.copy(folder = it.folder?.copy(name = name)) else it })
                             },
                         )
-                    } else if (shown.isEmpty() && apps.isNotEmpty()) {
+                    } else if (shown.isEmpty() && loaded) {
                         Text(stringResource(R.string.edge_panel_empty), color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
                     }
                     key(open?.key) {
@@ -493,7 +538,7 @@ class EdgePanelService : Service() {
                             )
                             PanelButton(Icons.Filled.Add) { adding = true }
                         }
-                        PanelButton(if (editing) Icons.Filled.Check else Icons.Filled.Edit) { editing = !editing }
+                        PanelButton(if (editing) Icons.Filled.Check else Icons.Filled.Edit) { setEditMode(!editing) }
                     }
                 }
             }

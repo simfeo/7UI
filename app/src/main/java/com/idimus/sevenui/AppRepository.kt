@@ -24,8 +24,9 @@ class AppRepository(private val context: Context) {
     private fun keyOf(component: ComponentName, user: UserHandle) =
         "${component.flattenToString()}#${userManager.getSerialNumberForUser(user)}"
 
-    fun loadAll(): List<AppEntry> = userManager.userProfiles.flatMap { user ->
-        launcherApps.getActivityList(null, user)
+    /** Every launchable app, or only those of [packages]. */
+    fun loadAll(packages: Set<String>? = null): List<AppEntry> = userManager.userProfiles.flatMap { user ->
+        (packages?.flatMap { launcherApps.getActivityList(it, user) } ?: launcherApps.getActivityList(null, user))
             .filter { it.componentName.packageName != context.packageName }
             .map { AppEntry(keyOf(it.componentName, user), it.label.toString(), it.componentName, user, it) }
     }
