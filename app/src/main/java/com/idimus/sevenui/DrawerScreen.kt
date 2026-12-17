@@ -26,6 +26,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -187,7 +188,8 @@ private fun SearchPill(state: LauncherState) {
                 Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = pillText,
                 modifier = Modifier.size(32.dp).clickable { menuOpen = true }.padding(4.dp),
             )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            // The same corners as the long-press menu.
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, shape = RoundedCornerShape(20.dp)) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.sort)) }, onClick = {
                     menuOpen = false
                     state.sortDialogOpen = true
